@@ -124,6 +124,24 @@ export default {async fetch(request,env){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
     const result=await env.DB.prepare("SELECT id,name_bn,name_en,title_bn,title_en,qualifications_bn,qualifications_en,phone,email,consultation_fee,is_featured,status,registration_no,years_experience,source_url FROM doctors WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 500").bind(like,like).all();return json({data:result.results});
    }
+   if(url.pathname==="/api/admin/doctors"&&request.method==="POST"){
+    const body=await request.json();
+    const nameBn=typeof body.name_bn==="string"?body.name_bn.trim().slice(0,160):"";
+    const nameEn=typeof body.name_en==="string"?body.name_en.trim().slice(0,160):"";
+    if(!nameBn||!nameEn)return fail("Doctor name is required in Bangla and English");
+    const hospitalId=typeof body.hospital_id==="string"?body.hospital_id.trim():"";
+    if(hospitalId&&!await env.DB.prepare("SELECT id FROM hospitals WHERE id=?").bind(hospitalId).first())return fail("Selected hospital was not found",404);
+    const fields=["title_bn","title_en","qualifications_bn","qualifications_en","phone","email","registration_no","source_url"];
+    const values=Object.fromEntries(fields.map(k=>[k,typeof body[k]==="string"?body[k].trim().slice(0,1000):null]));
+    const fee=body.consultation_fee===""||body.consultation_fee==null?null:Number(body.consultation_fee);
+    const years=body.years_experience===""||body.years_experience==null?null:Number(body.years_experience);
+    if(fee!==null&&(!Number.isFinite(fee)||fee<0))return fail("Invalid consultation fee");
+    if(years!==null&&(!Number.isInteger(years)||years<0||years>100))return fail("Invalid years of experience");
+    const id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO doctors (id,name_bn,name_en,title_bn,title_en,qualifications_bn,qualifications_en,phone,email,consultation_fee,years_experience,registration_no,source_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'draft')").bind(id,nameBn,nameEn,values.title_bn,values.title_en,values.qualifications_bn,values.qualifications_en,values.phone,values.email,fee,years,values.registration_no,values.source_url).run();
+    if(hospitalId)await env.DB.prepare("INSERT INTO doctor_hospitals (doctor_id,hospital_id,is_primary) VALUES (?,?,1)").bind(id,hospitalId).run();
+    return json({ok:true,id,status:"draft"},201);
+   }
    const doctorMatch=url.pathname.match(/^\/api\/admin\/doctors\/([a-f0-9-]+)$/i);
    if(doctorMatch&&request.method==="PATCH"){
     const allowed=["name_bn","name_en","title_bn","title_en","qualifications_bn","qualifications_en","phone","email","consultation_fee","is_featured","status","registration_no","years_experience","source_url"];
@@ -137,6 +155,17 @@ export default {async fetch(request,env){
    if(url.pathname==="/api/admin/hospitals"&&request.method==="GET"){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
     const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,phone,email,website,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
+   }
+   if(url.pathname==="/api/admin/hospitals"&&request.method==="POST"){
+    const body=await request.json();
+    const nameBn=typeof body.name_bn==="string"?body.name_bn.trim().slice(0,160):"";
+    const nameEn=typeof body.name_en==="string"?body.name_en.trim().slice(0,160):"";
+    if(!nameBn||!nameEn)return fail("Hospital name is required in Bangla and English");
+    const fields=["address_bn","address_en","area_bn","area_en","phone","email","website","source_url"];
+    const values=fields.map(k=>typeof body[k]==="string"?body[k].trim().slice(0,1000):null);
+    const id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO hospitals (id,name_bn,name_en,address_bn,address_en,area_bn,area_en,phone,email,website,source_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft')").bind(id,nameBn,nameEn,...values).run();
+    return json({ok:true,id,status:"draft"},201);
    }
    const hospitalMatch=url.pathname.match(/^\/api\/admin\/hospitals\/([a-f0-9-]+)$/i);
    if(hospitalMatch&&request.method==="PATCH"){
