@@ -1,4 +1,4 @@
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const fail=(message,status=400)=>json({error:message},status);
 const divisions=[{id:"dhaka",name_bn:"ঢাকা",name_en:"Dhaka"},{id:"chattogram",name_bn:"চট্টগ্রাম",name_en:"Chattogram"},{id:"khulna",name_bn:"খুলনা",name_en:"Khulna"},{id:"rajshahi",name_bn:"রাজশাহী",name_en:"Rajshahi"},{id:"barishal",name_bn:"বরিশাল",name_en:"Barishal"},{id:"sylhet",name_bn:"সিলেট",name_en:"Sylhet"},{id:"rangpur",name_bn:"রংপুর",name_en:"Rangpur"},{id:"mymensingh",name_bn:"ময়মনসিংহ",name_en:"Mymensingh"}];
@@ -106,6 +106,18 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/auth/logout"&&request.method==="POST"){
    const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
+  }
+  if(url.pathname==="/api/patient/reviews"&&request.method==="GET"){
+   const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
+   const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.visit_date,r.status,r.moderation_note,r.created_at,r.updated_at,r.doctor_id,r.hospital_id,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en,CASE WHEN r.doctor_id IS NOT NULL THEN 'doctor' ELSE 'hospital' END AS profile_type FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+   return json({user:{id:user.id,name:user.name,email:user.email},data:results,count:results.length});
+  }
+  const patientReviewMatch=url.pathname.match(/^\\/api\\/patient\\/reviews\\/([a-f0-9-]+)$/i);
+  if(patientReviewMatch&&request.method==="DELETE"){
+   const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
+   const result=await env.DB.prepare("DELETE FROM reviews WHERE id=? AND user_id=? AND status='pending'").bind(patientReviewMatch[1],user.id).run();
+   if(!result.meta?.changes)return fail("Only your pending reviews can be withdrawn",404);
+   return json({ok:true,id:patientReviewMatch[1],message:"Pending review withdrawn"});
   }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
