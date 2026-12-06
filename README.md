@@ -12,7 +12,7 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 ## Current directory import
 
 - 8,469 hospital and health-facility directory records are currently published in D1 across all 8 divisions: Dhaka 2,678; Chattogram 1,431; Rajshahi 1,226; Khulna 1,140; Rangpur 686; Barishal 511; Mymensingh 422; and Sylhet 375. The DGHS-derived directory includes multiple facility types, not only hospitals.
-- The Dhaka City area filter currently returns 940 published records. Of these, 61 have no address and 222 have no phone number recorded; missing details are intentionally left blank.
+- The Dhaka City area filter currently returns 940 published records. Of these, 61 have no address and 220 have no phone number recorded; missing details are intentionally left blank.
 - 451 doctor profiles are currently published. The doctor directory is an initial import, not an exhaustive or independently verified national register.
 - 136 additional doctor profiles remain in draft and are not publicly exposed pending further verification; 4 of these drafts have no source URL. Hospital records include 1 draft and 2 archived records, which are not publicly exposed.
 - Every currently published doctor and hospital record has a source URL stored. Visitors should still confirm current chamber schedules, availability, and contact details directly with the source facility.
