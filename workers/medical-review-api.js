@@ -1,6 +1,31 @@
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const fail=(message,status=400)=>json({error:message},status);
+
+const enc=new TextEncoder();
+const toB64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const fromB64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const hex=bytes=>[...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function digest(value){return hex(await crypto.subtle.digest("SHA-256",enc.encode(value)));}
+async function passwordHash(password,saltBytes=crypto.getRandomValues(new Uint8Array(16)),iterations=120000){
+ const key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:saltBytes,iterations},key,256);
+ return "pbkdf2$"+iterations+"$"+toB64(saltBytes)+"$"+toB64(bits);
+}
+async function passwordMatches(password,stored){
+ try{const [kind,rounds,salt,expected]=stored.split("$");if(kind!=="pbkdf2")return false;const actual=await passwordHash(password,fromB64(salt),Number(rounds));return actual===stored;}catch{return false;}
+}
+async function adminSession(request,env){
+ const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return null;
+ const tokenHash=await digest(token);
+ return await env.DB.prepare("SELECT u.id,u.name,u.email,u.role FROM admin_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active' AND u.role IN ('admin','moderator')").bind(tokenHash).first();
+}
+async function createAdminSession(userId,env){
+ const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),expires=new Date(Date.now()+12*60*60*1000).toISOString().replace("T"," ").slice(0,19);
+ await env.DB.prepare("INSERT INTO admin_sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(),userId,tokenHash,expires).run();
+ return {token,expires_at:expires};
+}
+
 async function writeLimit(request,env){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));
@@ -56,6 +81,58 @@ export default {async fetch(request,env){
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO reviews (id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,'pending')").bind(id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
   }
+
+  if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
+   if(!env.ADMIN_SETUP_KEY||request.headers.get("X-Admin-Setup-Key")!==env.ADMIN_SETUP_KEY)return fail("Admin setup is not authorized",403);
+   const admins=await env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE role='admin'").first();
+   if((admins?.count||0)>0)return fail("Admin account has already been initialized",409);
+   const body=await request.json(),name=typeof body.name==="string"?body.name.trim().slice(0,100):"",email=typeof body.email==="string"?body.email.trim().toLowerCase().slice(0,160):"",password=typeof body.password==="string"?body.password:"";
+   if(name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<12||password.length>128)return fail("Enter a name, valid email, and password of 12–128 characters");
+   const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
+   const id=crypto.randomUUID(),hash=await passwordHash(password);
+   await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status,email_verified_at) VALUES (?,?,?,?,'admin','active',CURRENT_TIMESTAMP)").bind(id,name,email,hash).run();
+   const session=await createAdminSession(id,env);return json({message:"Admin account initialized",user:{id,name,email,role:"admin"},...session},201);
+  }
+  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
+   const body=await request.json(),email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
+   const user=await env.DB.prepare("SELECT id,name,email,password_hash,role FROM users WHERE email=? AND status='active' AND role IN ('admin','moderator')").bind(email).first();
+   if(!user||!await passwordMatches(password,user.password_hash))return fail("Email or password is incorrect",401);
+   const session=await createAdminSession(user.id,env);return json({user:{id:user.id,name:user.name,email:user.email,role:user.role},...session});
+  }
+  if(url.pathname==="/api/admin/logout"&&request.method==="POST"){
+   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
+  }
+  if(url.pathname.startsWith("/api/admin/")){
+   const admin=await adminSession(request,env);if(!admin)return fail("Admin login required",401);
+   if(url.pathname==="/api/admin/summary"&&request.method==="GET"){
+    const rows=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM doctors WHERE status='published') AS doctors,(SELECT COUNT(*) FROM hospitals WHERE status='published') AS hospitals,(SELECT COUNT(*) FROM reviews) AS reviews,(SELECT COUNT(*) FROM reviews WHERE status='pending') AS pending_reviews,(SELECT COUNT(*) FROM review_reports WHERE status='pending') AS pending_reports").first();return json({data:rows,user:admin});
+   }
+   if(url.pathname==="/api/admin/reviews"&&request.method==="GET"){
+    const status=(url.searchParams.get("status")||"pending").trim();if(!["pending","approved","rejected","hidden","all"].includes(status))return fail("Invalid review status");
+    const sql="SELECT r.id,r.doctor_id,r.hospital_id,r.rating,r.title,r.body,r.visit_date,r.status,r.created_at,COALESCE(d.name_en,h.name_en) AS profile_name FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id "+(status==="all"?"":"WHERE r.status=? ")+"ORDER BY r.created_at DESC LIMIT 200";
+    const result=status==="all"?await env.DB.prepare(sql).all():await env.DB.prepare(sql).bind(status).all();return json({data:result.results});
+   }
+   const reviewMatch=url.pathname.match(/^\\/api\\/admin\\/reviews\\/([a-f0-9-]+)$/i);
+   if(reviewMatch&&request.method==="PATCH"){
+    const body=await request.json(),status=body.status,note=typeof body.moderation_note==="string"?body.moderation_note.trim().slice(0,1000):null;
+    if(!["approved","rejected","hidden"].includes(status))return fail("Invalid moderation status");
+    const result=await env.DB.prepare("UPDATE reviews SET status=?,moderation_note=?,moderated_by=?,moderated_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,note,admin.id,reviewMatch[1]).run();
+    if(!result.meta?.changes)return fail("Review not found",404);return json({ok:true,id:reviewMatch[1],status});
+   }
+   if(url.pathname==="/api/admin/reports"&&request.method==="GET"){
+    const status=(url.searchParams.get("status")||"pending").trim();if(!["pending","reviewed","dismissed","all"].includes(status))return fail("Invalid report status");
+    const sql="SELECT rr.id,rr.review_id,rr.reason,rr.details,rr.status,rr.created_at,r.body AS review_body,r.rating,COALESCE(d.name_en,h.name_en) AS profile_name FROM review_reports rr JOIN reviews r ON r.id=rr.review_id LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id "+(status==="all"?"":"WHERE rr.status=? ")+"ORDER BY rr.created_at DESC LIMIT 200";
+    const result=status==="all"?await env.DB.prepare(sql).all():await env.DB.prepare(sql).bind(status).all();return json({data:result.results});
+   }
+   const reportMatch=url.pathname.match(/^\\/api\\/admin\\/reports\\/([a-f0-9-]+)$/i);
+   if(reportMatch&&request.method==="PATCH"){
+    const body=await request.json(),status=body.status;if(!["reviewed","dismissed"].includes(status))return fail("Invalid report status");
+    const result=await env.DB.prepare("UPDATE review_reports SET status=?,handled_by=?,handled_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,admin.id,reportMatch[1]).run();
+    if(!result.meta?.changes)return fail("Report not found",404);return json({ok:true,id:reportMatch[1],status});
+   }
+   return fail("Not found",404);
+  }
+
   if(url.pathname==="/api/reports"&&request.method==="POST"){
    const body=await request.json(),reviewId=typeof body.review_id==="string"?body.review_id.trim():"",reason=body.reason;if(!reviewId||!["misleading","inappropriate","other"].includes(reason))return fail("A valid review_id and reason are required");
    const exists=await env.DB.prepare("SELECT id FROM reviews WHERE id=? AND status='approved'").bind(reviewId).first();if(!exists)return fail("Review not found",404);if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
