@@ -130,9 +130,9 @@ export default {async fetch(request,env){
     const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
     if(!keys.length)return fail("No editable doctor fields supplied");
     const fields=[],values=[];
-    for(const key of keys){let value=body[key];if(["is_featured"].includes(key))value=value?1:0;else if(["consultation_fee","years_experience"].includes(key))value=value===""||value===null?null:Number(value);else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(["status"].includes(key)&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
+    for(const key of keys){let value=body[key];if(["is_featured"].includes(key))value=value?1:0;else if(["consultation_fee","years_experience"].includes(key)){value=value===""||value===null?null:Number(value);if(value!==null&&!Number.isFinite(value))return fail("Invalid number for "+key);}else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(["status"].includes(key)&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
     fields.push("updated_at=CURRENT_TIMESTAMP");values.push(doctorMatch[1]);
-    const result=await env.DB.prepare("UPDATE doctors SET "+fields.join(",")+" WHERE id=?").bind(...values).run();if(!result.meta?.changes)return fail("Doctor not found",404);return json({ok:true,id:doctorMatch[1]});
+    const exists=await env.DB.prepare("SELECT id FROM doctors WHERE id=?").bind(doctorMatch[1]).first();if(!exists)return fail("Doctor not found",404);await env.DB.prepare("UPDATE doctors SET "+fields.join(",")+" WHERE id=?").bind(...values).run();return json({ok:true,id:doctorMatch[1]});
    }
    if(url.pathname==="/api/admin/hospitals"&&request.method==="GET"){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
@@ -146,7 +146,7 @@ export default {async fetch(request,env){
     const fields=[],values=[];
     for(const key of keys){let value=body[key];if(key==="is_featured")value=value?1:0;else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(key==="status"&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
     fields.push("updated_at=CURRENT_TIMESTAMP");values.push(hospitalMatch[1]);
-    const result=await env.DB.prepare("UPDATE hospitals SET "+fields.join(",")+" WHERE id=?").bind(...values).run();if(!result.meta?.changes)return fail("Hospital not found",404);return json({ok:true,id:hospitalMatch[1]});
+    const exists=await env.DB.prepare("SELECT id FROM hospitals WHERE id=?").bind(hospitalMatch[1]).first();if(!exists)return fail("Hospital not found",404);await env.DB.prepare("UPDATE hospitals SET "+fields.join(",")+" WHERE id=?").bind(...values).run();return json({ok:true,id:hospitalMatch[1]});
    }
 
    if(url.pathname==="/api/admin/reports"&&request.method==="GET"){
