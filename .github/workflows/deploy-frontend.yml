@@ -1,4 +1,4 @@
-name: Deploy Medical Review Frontend
+name: Deploy DocRating Frontend
 
 on:
   push:
@@ -27,4 +27,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --name medical-review-bd --assets ./dist --compatibility-date 2026-12-01
+          command: deploy --name docrating --assets ./dist --compatibility-date 2026-12-06
