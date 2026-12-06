@@ -65,18 +65,20 @@ WHERE d.id IN (
 )
 AND EXISTS (SELECT 1 FROM hospitals h WHERE h.id='dghs-1800');
 
+WITH rel(doctor_id, specialty_id) AS (
+  VALUES
+    ('kmc-tarikul-islam', 'plastic-surgery'),
+    ('kmc-srabonti-ghosh', 'microbiology'),
+    ('kmc-din-ul-islam', 'microbiology'),
+    ('kmc-shahanaz-pervin', 'microbiology'),
+    ('kmc-rana-kumar-biswas', 'gastro'),
+    ('kmc-sm-tushar-alom', 'microbiology'),
+    ('kmc-joyanta-kumar-das', 'gyne'),
+    ('kmc-md-showkat-ali', 'child'),
+    ('kmc-mahabubur-roshed', 'pathology')
+)
 INSERT OR IGNORE INTO doctor_specialties (doctor_id, specialty_id)
-SELECT d.id, c.specialty_id
+SELECT d.id, rel.specialty_id
 FROM doctors d
-JOIN (
-  SELECT 'kmc-tarikul-islam' AS doctor_id, 'plastic-surgery' AS specialty_id UNION ALL
-  SELECT 'kmc-srabonti-ghosh', 'microbiology' UNION ALL
-  SELECT 'kmc-din-ul-islam', 'microbiology' UNION ALL
-  SELECT 'kmc-shahanaz-pervin', 'microbiology' UNION ALL
-  SELECT 'kmc-rana-kumar-biswas', 'gastro' UNION ALL
-  SELECT 'kmc-sm-tushar-alom', 'microbiology' UNION ALL
-  SELECT 'kmc-joyanta-kumar-das', 'gyne' UNION ALL
-  SELECT 'kmc-md-showkat-ali', 'child' UNION ALL
-  SELECT 'kmc-mahabubur-roshed', 'pathology'
-) c ON c.doctor_id=d.id
-WHERE EXISTS (SELECT 1 FROM specialties s WHERE s.id=c.specialty_id);
+JOIN rel ON rel.doctor_id = d.id
+WHERE EXISTS (SELECT 1 FROM specialties s WHERE s.id = rel.specialty_id);
