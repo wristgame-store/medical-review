@@ -135,7 +135,7 @@ export default {async fetch(request,env){
    const duplicate=doctorId?await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND doctor_id=? LIMIT 1").bind(user.id,doctorId).first():await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND hospital_id=? LIMIT 1").bind(user.id,hospitalId).first();
    if(duplicate)return fail("You have already submitted a review for this profile",409);
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO reviews (id,user_id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,?,'pending')").bind(id,user.id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
+   const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO reviews (id,user_id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,?,'pending')").bind(id,user.id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();}catch(error){if(String(error).toLowerCase().includes("unique"))return fail("You have already submitted a review for this profile",409);throw error;}return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
   }
 
   if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
