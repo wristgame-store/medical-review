@@ -117,7 +117,7 @@ export default {async fetch(request,env){
    const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
    const result=await env.DB.prepare("DELETE FROM reviews WHERE id=? AND user_id=? AND status='pending'").bind(patientReviewId,user.id).run();
    if(!result.meta?.changes)return fail("Only your pending reviews can be withdrawn",404);
-   return json({ok:true,id:patientReviewMatch[1],message:"Pending review withdrawn"});
+   return json({ok:true,id:patientReviewId,message:"Pending review withdrawn"});
   }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
