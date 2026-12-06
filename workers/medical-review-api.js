@@ -24,13 +24,14 @@ export default {async fetch(request,env){
     (SELECT GROUP_CONCAT(h.name_en,' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_names_en,
     (SELECT GROUP_CONCAT(COALESCE(h.area_en,h.address_en),' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_areas_en,
     (SELECT GROUP_CONCAT(h.id,' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_ids,
+    (SELECT GROUP_CONCAT(s.name_en,' • ') FROM doctor_specialties ds JOIN specialties s ON s.id=ds.specialty_id WHERE ds.doctor_id=d.id AND s.is_active=1) AS specialty_names,
     (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.doctor_id=d.id AND r.status='approved') AS rating,
     (SELECT COUNT(*) FROM reviews r WHERE r.doctor_id=d.id AND r.status='approved') AS review_count
     FROM doctors d WHERE d.status='published'
-    AND (?='' OR d.name_en LIKE ? OR d.title_en LIKE ? OR COALESCE(d.qualifications_en,'') LIKE ? OR EXISTS(SELECT 1 FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.name_en LIKE ?))
+    AND (?='' OR d.name_en LIKE ? OR d.title_en LIKE ? OR COALESCE(d.qualifications_en,'') LIKE ? OR EXISTS(SELECT 1 FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.name_en LIKE ?) OR EXISTS(SELECT 1 FROM doctor_specialties ds JOIN specialties s ON s.id=ds.specialty_id WHERE ds.doctor_id=d.id AND s.name_en LIKE ?))
     AND (?='' OR EXISTS(SELECT 1 FROM doctor_hospitals dh WHERE dh.doctor_id=d.id AND dh.hospital_id=?))
     ORDER BY d.is_featured DESC,d.name_en LIMIT 1000`;
-   const {results}=await env.DB.prepare(sql).bind(search,like,like,like,like,hospitalId,hospitalId).all();return json({data:results,count:results.length});
+   const {results}=await env.DB.prepare(sql).bind(search,like,like,like,like,like,hospitalId,hospitalId).all();return json({data:results,count:results.length});
   }
   if(url.pathname==="/api/hospitals"&&request.method==="GET"){
    const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,
