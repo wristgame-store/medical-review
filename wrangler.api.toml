@@ -1,0 +1,8 @@
+name = "medical-review-api"
+main = "workers/medical-review-api.js"
+compatibility_date = "2026-12-06"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "medical-review-db"
+database_id = "b8eb1ed7-d0a5-467c-92de-cce6613fd10b"
