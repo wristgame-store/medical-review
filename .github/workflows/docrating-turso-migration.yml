@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_migration:
-        description: "Type MIGRATE to import the latest Cloudflare D1 export into Turso"
+        description: "Type MIGRATE to import the latest Cloudflare D1 export into an empty Turso database"
         required: true
         type: string
 
@@ -27,67 +27,112 @@ jobs:
           test -n "$TURSO_URL" || (echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1)
           test -n "$TURSO_TOKEN" || (echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1)
 
-      - uses: actions/checkout@v4
-
-      - name: Export complete D1 database
+      - name: Export complete Cloudflare D1 database
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          test -n "$CF_ACCOUNT_ID" || (echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1)
           DB_ID="b8eb1ed7-d0a5-467c-92de-cce6613fd10b"
-          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/d1/database/$DB_ID/export"
+          ACCOUNT_ID="58acf9a8aef0ad1171941b8974e73bbe"
+          API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/d1/database/$DB_ID/export"
           RESPONSE=$(curl -fsS -X POST "$API" \
             -H "Authorization: Bearer $CF_TOKEN" \
             -H "Content-Type: application/json" \
             --data '{"output_format":"polling","dump_options":{"no_data":false,"no_schema":false}}')
-          BOOKMARK=$(echo "$RESPONSE" | jq -r '.result.at_bookmark // .result.bookmark // empty')
-          DOWNLOAD=$(echo "$RESPONSE" | jq -r '.result[].result.url // .result.url // empty')
-          for i in $(seq 1 60); do
-            if [ -n "$DOWNLOAD" ]; then break; fi
+          BOOKMARK=$(echo "$RESPONSE" | jq -r '.result.at_bookmark // empty')
+          STATUS=$(echo "$RESPONSE" | jq -r '.result.status // empty')
+          for i in $(seq 1 120); do
+            if [ "$STATUS" = "complete" ]; then break; fi
+            if [ "$STATUS" = "error" ]; then echo "$RESPONSE" | jq -r '.result.error'; exit 1; fi
             test -n "$BOOKMARK" || { echo "$RESPONSE"; exit 1; }
+            sleep 2
             RESPONSE=$(curl -fsS -X POST "$API" \
               -H "Authorization: Bearer $CF_TOKEN" \
               -H "Content-Type: application/json" \
               --data "$(jq -nc --arg b "$BOOKMARK" '{output_format:"polling",current_bookmark:$b}')")
-            DOWNLOAD=$(echo "$RESPONSE" | jq -r '.. | objects | .url? // empty' | head -n1)
-            BOOKMARK=$(echo "$RESPONSE" | jq -r '.. | objects | .at_bookmark? // .bookmark? // empty' | head -n1)
-            sleep 2
+            BOOKMARK=$(echo "$RESPONSE" | jq -r '.result.at_bookmark // empty')
+            STATUS=$(echo "$RESPONSE" | jq -r '.result.status // empty')
           done
-          test -n "$DOWNLOAD" || { echo "::error::D1 export did not finish"; echo "$RESPONSE"; exit 1; }
+          test "$STATUS" = "complete" || { echo "::error::D1 export did not complete"; echo "$RESPONSE"; exit 1; }
+          DOWNLOAD=$(echo "$RESPONSE" | jq -r '.result.result.signed_url // empty')
+          test -n "$DOWNLOAD" || { echo "::error::Export signed URL missing"; exit 1; }
           curl -fL "$DOWNLOAD" -o /tmp/docrating.sql
           test -s /tmp/docrating.sql
-          echo "Export downloaded: $(wc -c </tmp/docrating.sql) bytes"
+          echo "D1 SQL export downloaded ($(wc -c </tmp/docrating.sql) bytes)."
 
-      - name: Restore SQL into a local SQLite database
+      - name: Restore and validate local SQLite backup
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y sqlite3
           sqlite3 /tmp/docrating.sqlite < /tmp/docrating.sql
-          sqlite3 /tmp/docrating.sqlite 'PRAGMA integrity_check;'
-          sqlite3 /tmp/docrating.sqlite "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+          CHECK=$(sqlite3 /tmp/docrating.sqlite 'PRAGMA integrity_check;')
+          test "$CHECK" = "ok" || { echo "::error::SQLite integrity check failed: $CHECK"; exit 1; }
+          sqlite3 /tmp/docrating.sqlite 'PRAGMA journal_mode=WAL;'
+          sqlite3 /tmp/docrating.sqlite 'PRAGMA wal_checkpoint(TRUNCATE);'
+          echo "Backup integrity: $CHECK"
+          sqlite3 /tmp/docrating.sqlite "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
 
-      - name: Install Turso CLI
-        run: |
-          curl -sSfL https://get.tur.so/install.sh | bash
-          echo "$HOME/.turso" >> "$GITHUB_PATH"
-
-      - name: Import SQLite backup into Turso
+      - name: Ensure Turso destination is empty before import
         env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          turso db import --help
-          turso db import docrating /tmp/docrating.sqlite --url "$TURSO_DATABASE_URL" --auth-token "$TURSO_AUTH_TOKEN"
+          npm install --no-save @libsql/client
+          node --input-type=module <<'NODE'
+          import { createClient } from '@libsql/client';
+          const db = createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_TOKEN });
+          const r = await db.execute("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+          const n = Number(r.rows[0].n);
+          await db.close();
+          if (n !== 0) {
+            console.error("Turso database is not empty; refusing to overwrite existing tables.");
+            process.exit(1);
+          }
+          console.log("Turso destination is empty.");
+          NODE
 
-      - name: Verify destination tables
+      - name: Upload validated SQLite backup to Turso
         env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          turso db shell docrating --url "$TURSO_DATABASE_URL" --auth-token "$TURSO_AUTH_TOKEN" \
-            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+          HOST="${TURSO_URL#libsql://}"
+          HOST="${HOST#https://}"
+          HOST="${HOST%%/*}"
+          test -n "$HOST" || { echo "::error::Could not parse Turso database host"; exit 1; }
+          curl -fsS -X POST "https://$HOST/v1/upload" \
+            -H "Authorization: Bearer $TURSO_TOKEN" \
+            --data-binary @/tmp/docrating.sqlite
+          echo "SQLite backup uploaded."
+
+      - name: Verify imported table names and row counts
+        env:
+          TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { createClient } from '@libsql/client';
+          import { execFileSync } from 'node:child_process';
+          const tables = ["admin_sessions","api_rate_limits","doctor_hospitals","doctor_specialties","doctors","hospitals","review_photos","review_reports","reviews","site_settings","specialties","user_sessions","users"];
+          const expected = {};
+          for (const t of tables) {
+            expected[t] = Number(execFileSync("sqlite3", ["/tmp/docrating.sqlite", `SELECT COUNT(*) FROM "${t}"`], { encoding: "utf8" }).trim());
+          }
+          const db = createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_TOKEN });
+          const found = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+          const names = found.rows.map(r => String(r.name));
+          const missing = tables.filter(t => !names.includes(t));
+          if (missing.length) throw new Error("Missing tables in Turso: " + missing.join(", "));
+          for (const t of tables) {
+            const result = await db.execute(`SELECT COUNT(*) AS n FROM "${t}"`);
+            const actual = Number(result.rows[0].n);
+            if (actual !== expected[t]) throw new Error(`Row count mismatch for ${t}: local=${expected[t]}, Turso=${actual}`);
+            console.log(`${t}: ${actual} rows verified`);
+          }
+          await db.close();
+          console.log("SUCCESS: all application table row counts match the validated D1 export.");
+          NODE
