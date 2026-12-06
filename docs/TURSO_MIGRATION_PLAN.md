@@ -1,6 +1,6 @@
 # DocRating → Turso Free Migration Plan
 
-Status: data import to Turso completed and verified on 2026-12-06/07. Production traffic remains on Cloudflare D1 until the application adapter, staging tests, and an explicitly approved cutover are complete.
+Status: D1 data import is complete and verified. A D1-compatible Turso adapter has been implemented on the isolated `turso-staging-adapter` branch, deployed to a separate staging Worker, and passed read-only API smoke tests. Production traffic remains on Cloudflare D1; no cutover has occurred.
 
 ## 1. Current source
 - Cloudflare D1 database: `medical-review-db`
@@ -28,15 +28,14 @@ Preserve all application tables and data, including:
 
 Do not copy Cloudflare's internal `_cf_KV` table. Preserve primary keys and foreign-key relationships. Do not regenerate IDs.
 
-## 3. Compatibility work required
-Turso is libSQL/SQLite-compatible, but the current Worker uses the D1 binding API (`env.DB.prepare().bind().first()/all()/run()`). Turso does not provide the same D1 binding object automatically.
+## 3. Compatibility work
+Turso is libSQL/SQLite-compatible, but the current Worker uses the D1 binding API (`env.DB.prepare().bind().first()/all()/run()`). A compatibility adapter has now been implemented on the isolated `turso-staging-adapter` branch using `@libsql/client/web`. It maps the subset used by the API (`prepare`, `bind`, `first`, `all`, `run`) to libSQL operations.
 
-Before cutover:
-1. Add `@libsql/client` (Workers-compatible client entry) and a small database adapter.
-2. Replace D1-only calls with the adapter in a dedicated branch.
-3. Keep SQL portable: verify `datetime('now')`, `CURRENT_TIMESTAMP`, foreign keys, indexes, transactions, and any `RETURNING` usage against Turso.
-4. Use Worker secrets for `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; never commit tokens or put them in source files.
-5. Keep existing routes and JSON response contracts unchanged.
+- Adapter unit tests: 3/3 passed.
+- A separate Cloudflare staging Worker, `medical-review-api-turso-staging`, is deployed with `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` stored as Worker secrets.
+- Read-only smoke tests passed for `/api/health`, `/api/divisions`, `/api/specialties`, `/api/hospitals?district=Dhaka`, `/api/doctors?search=`, and `/api/reviews/recent`.
+- The staging Worker is isolated from the live Worker, but it currently reads from the migrated Turso destination database. Smoke tests were GET-only and did not create, update, or delete records.
+- The adapter branch has not been merged into `main`; this avoids changing the current D1 production deployment before full acceptance testing.
 
 ## 4. Safe migration sequence
 1. Download and retain the full D1 SQL export in a private location. Keep at least two copies.
@@ -44,9 +43,9 @@ Before cutover:
 3. Create a new Turso database in the Free organization; do not delete or rename D1.
 4. Import schema and data into Turso in foreign-key-safe order. Use a staging database first if import needs transformations.
 5. Compare table row counts, primary-key counts, null/empty fields, and foreign-key orphans between D1 and Turso.
-6. Run API smoke tests against Turso: health, public hospital/doctor lists, patient sign-in, review submission, review moderation, and admin edits.
+6. Run API smoke tests against Turso: health and public read-only endpoints are complete; patient sign-in, review submission, review moderation, and admin edits remain to be tested.
 7. Test create/update/delete flows with disposable test records, then remove only those test records.
-8. Deploy a staging Worker using Turso secrets and test the full website.
+8. Deploy a staging Worker using Turso secrets and test the full website: isolated staging Worker deployment and read-only smoke tests are complete; full website and write-flow tests remain.
 9. Take a final D1 export immediately before cutover. Briefly pause writes or use a controlled final delta so no new reviews/accounts are lost.
 10. Switch production Worker to Turso only after all checks pass. Keep D1 intact and read-only for rollback.
 11. Monitor errors and counts. Roll back the Worker binding to D1 if any critical check fails.
@@ -69,5 +68,7 @@ Turso Free is not unlimited. Verify the current organization-level quotas in the
 - D1 export job: completed successfully.
 - Local/private durable copy of the exported SQL: not yet confirmed.
 - Turso database and GitHub Actions credentials: configured; 13 application tables and 10,572 rows imported successfully.
-- Application adapter: not yet implemented. The current Worker still uses the D1 binding (`env.DB`) and must not be pointed at Turso until a compatible adapter is implemented and tested.
-- Production cutover: not started.
+- Application adapter: implemented and unit-tested on branch `turso-staging-adapter`; not merged to `main`.
+- Staging Worker: deployed at `https://medical-review-api-turso-staging.skytechltd005.workers.dev`; six read-only endpoint checks passed. Patient/admin authentication and write/moderation flows are not yet tested.
+- Durable owner-controlled backup copy: still not confirmed; the D1 export used by GitHub Actions was temporary runner storage.
+- Production Worker and website: remain on Cloudflare D1. Production cutover: not started and requires separate explicit approval.
