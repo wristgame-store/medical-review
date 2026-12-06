@@ -73,7 +73,7 @@ jobs:
           echo "Backup integrity: $CHECK"
           sqlite3 /tmp/docrating.sqlite "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
 
-      - name: Ensure Turso destination is empty before import
+      - name: Ensure Turso destination is empty or clean known partial import
         env:
           TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
@@ -83,14 +83,22 @@ jobs:
           node --input-type=module <<'NODE'
           import { createClient } from '@libsql/client';
           const db = createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_TOKEN });
-          const r = await db.execute("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-          const n = Number(r.rows[0].n);
-          await db.close();
-          if (n !== 0) {
-            console.error("Turso database is not empty; refusing to overwrite existing tables.");
-            process.exit(1);
+          const allowed = new Set(["admin_sessions","api_rate_limits","doctor_hospitals","doctor_specialties","doctors","hospitals","review_photos","review_reports","reviews","site_settings","specialties","user_sessions","users"]);
+          const r = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+          const names = r.rows.map(x => String(x.name));
+          const unknown = names.filter(n => !allowed.has(n));
+          if (unknown.length) throw new Error("Turso contains tables outside the DocRating migration allowlist; refusing to modify: " + unknown.join(", "));
+          if (names.length) {
+            console.log("Cleaning only known DocRating tables left by the previous failed import.");
+            await db.execute("PRAGMA foreign_keys=OFF");
+            for (const name of ["review_photos","review_reports","reviews","doctor_hospitals","doctor_specialties","admin_sessions","user_sessions","doctors","hospitals","specialties","users","site_settings","api_rate_limits"]) {
+              if (names.includes(name)) await db.execute('DROP TABLE IF EXISTS "' + name + '"');
+            }
           }
-          console.log("Turso destination is empty.");
+          const check = await db.execute("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+          if (Number(check.rows[0].n) !== 0) throw new Error("Could not clean known partial DocRating import.");
+          await db.close();
+          console.log("Turso destination is empty and ready.");
           NODE
 
       - name: Import SQLite tables and records into Turso
@@ -110,14 +118,33 @@ jobs:
             ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END, name
           """).fetchall()
           payload = {'objects': [], 'tables': []}
+          table_names = [obj['name'] for obj in objects if obj['type'] == 'table']
+          dependencies = {name: set() for name in table_names}
+          for name in table_names:
+              escaped = name.replace(chr(34), chr(34)*2)
+              for fk in src.execute(f'PRAGMA foreign_key_list("{escaped}")'):
+                  parent = fk['table']
+                  if parent in dependencies and parent != name:
+                      dependencies[name].add(parent)
+          ordered_names = []
+          pending = {name: set(deps) for name, deps in dependencies.items()}
+          while pending:
+              ready = sorted(name for name, deps in pending.items() if not deps)
+              if not ready:
+                  raise RuntimeError("Circular foreign-key dependency prevents safe ordered import: " + repr(pending))
+              for name in ready:
+                  ordered_names.append(name)
+                  pending.pop(name)
+              for deps in pending.values():
+                  deps.difference_update(ready)
           for obj in objects:
               payload['objects'].append({'type': obj['type'], 'name': obj['name'], 'sql': obj['sql']})
-              if obj['type'] != 'table':
-                  continue
-              name = obj['name']
-              cols = [r['name'] for r in src.execute(f'PRAGMA table_info("{name.replace(chr(34), chr(34)*2)}")')]
+          by_name = {obj['name']: obj for obj in objects if obj['type'] == 'table'}
+          for name in ordered_names:
+              escaped = name.replace(chr(34), chr(34)*2)
+              cols = [r['name'] for r in src.execute(f'PRAGMA table_info("{escaped}")')]
               rows = []
-              for row in src.execute(f'SELECT * FROM "{name.replace(chr(34), chr(34)*2)}"'):
+              for row in src.execute(f'SELECT * FROM "{escaped}"'):
                   vals = []
                   for value in tuple(row):
                       if isinstance(value, bytes):
@@ -126,6 +153,7 @@ jobs:
                           vals.append(value)
                   rows.append(vals)
               payload['tables'].append({'name': name, 'columns': cols, 'rows': rows})
+          print("Foreign-key-safe table order: " + " -> ".join(ordered_names))
           with open('/tmp/docrating-data.json', 'w', encoding='utf-8') as f:
               json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
           print(f"Prepared {len(payload['tables'])} tables and " + str(sum(len(t['rows']) for t in payload['tables'])) + " rows.")
