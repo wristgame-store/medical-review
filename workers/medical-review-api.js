@@ -38,15 +38,16 @@ async function createPatientSession(userId,env){
  return {token,expires_at:expires};
 }
 
-async function writeLimit(request,env){
+async function rateLimit(request,env,prefix,maxRequests){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));
  const hash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
- const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/3600)*3600,key="write:"+hash;
+ const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/3600)*3600,key=prefix+":"+hash;
  await env.DB.prepare("INSERT INTO api_rate_limits (ip_hash,window_start,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET request_count=CASE WHEN window_start < ? THEN 1 ELSE request_count+1 END, window_start=CASE WHEN window_start < ? THEN ? ELSE window_start END").bind(key,bucket,bucket,bucket,bucket).run();
  const row=await env.DB.prepare("SELECT request_count FROM api_rate_limits WHERE ip_hash=?").bind(key).first();
- return (row?.request_count||0)<=5;
+ return (row?.request_count||0)<=maxRequests;
 }
+async function writeLimit(request,env){return rateLimit(request,env,"write",5);}
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -150,6 +151,7 @@ export default {async fetch(request,env){
    const session=await createAdminSession(id,env);return json({message:"Admin account initialized",user:{id,name,email,role:"admin"},...session},201);
   }
   if(url.pathname==="/api/admin/login"&&request.method==="POST"){
+   if(!await rateLimit(request,env,"admin-login",10))return fail("Too many admin login attempts. Please try again later.",429);
    const body=await request.json(),email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
    const user=await env.DB.prepare("SELECT id,name,email,password_hash,role FROM users WHERE email=? AND status='active' AND role IN ('admin','moderator')").bind(email).first();
    if(!user||!await passwordMatches(password,user.password_hash))return fail("Email or password is incorrect",401);
