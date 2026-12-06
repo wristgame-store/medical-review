@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" role="img" aria-labelledby="title">
+<title id="title">DocRating</title>
+<g fill="none" stroke="#102F63" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M48 24c-16 0-28 13-28 29v20c0 12 9 21 21 21h12"/>
+  <path d="M43 48c0-18 13-31 30-31s30 13 30 31v12c0 19-13 34-30 34S43 79 43 60z" fill="#102F63" stroke="none"/>
+  <path d="M24 118c4-22 18-34 39-38l10 17 10-17c19 4 32 16 36 38"/>
+  <path d="M64 88l9 18 10-18"/>
+  <path d="M49 91c-7 7-10 17-8 29 2 12 10 18 19 16 7-2 9-10 6-17-2-5-7-7-11-5"/>
+  <path d="M87 91c8 7 11 17 9 29-2 12-10 18-19 16"/>
+  <path d="M103 107h18"/>
+  <path d="M108 102v10"/>
+</g>
+<g fill="#102F63">
+  <path d="M116 87h52c12 0 21 9 21 21v18c0 12-9 21-21 21h-25l-16 12v-12h-11c-12 0-21-9-21-21v-18c0-12 9-21 21-21z"/>
+  <path d="M129 102l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM149 102l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM169 102l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff"/>
+  <path d="M129 128h48" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</g>
+<text x="220" y="104" fill="#102F63" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="700" letter-spacing="-3">DocRating</text>
+</svg>
