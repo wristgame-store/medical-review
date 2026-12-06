@@ -112,10 +112,10 @@ export default {async fetch(request,env){
    const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.visit_date,r.status,r.moderation_note,r.created_at,r.updated_at,r.doctor_id,r.hospital_id,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en,CASE WHEN r.doctor_id IS NOT NULL THEN 'doctor' ELSE 'hospital' END AS profile_type FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
    return json({user:{id:user.id,name:user.name,email:user.email},data:results,count:results.length});
   }
-  const patientReviewMatch=url.pathname.match(/^\\/api\\/patient\\/reviews\\/([a-f0-9-]+)$/i);
-  if(patientReviewMatch&&request.method==="DELETE"){
+  const patientReviewId=url.pathname.startsWith("/api/patient/reviews/")?url.pathname.slice("/api/patient/reviews/".length):"";
+  if(patientReviewId&&request.method==="DELETE"){
    const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
-   const result=await env.DB.prepare("DELETE FROM reviews WHERE id=? AND user_id=? AND status='pending'").bind(patientReviewMatch[1],user.id).run();
+   const result=await env.DB.prepare("DELETE FROM reviews WHERE id=? AND user_id=? AND status='pending'").bind(patientReviewId,user.id).run();
    if(!result.meta?.changes)return fail("Only your pending reviews can be withdrawn",404);
    return json({ok:true,id:patientReviewMatch[1],message:"Pending review withdrawn"});
   }
