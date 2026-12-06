@@ -156,6 +156,9 @@ export default {async fetch(request,env){
     const allowed=["name_bn","name_en","title_bn","title_en","qualifications_bn","qualifications_en","phone","email","consultation_fee","is_featured","status","registration_no","years_experience","source_url"];
     const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
     if(!keys.length)return fail("No editable doctor fields supplied");
+    const currentDoctor=await env.DB.prepare("SELECT registration_no FROM doctors WHERE id=?").bind(doctorMatch[1]).first();
+    if(!currentDoctor)return fail("Doctor not found",404);
+    if(keys.includes("registration_no")){const nextReg=typeof body.registration_no==="string"?body.registration_no.trim():"";const currentReg=typeof currentDoctor.registration_no==="string"?currentDoctor.registration_no.trim():"";if(nextReg&&nextReg.toLowerCase()!==currentReg.toLowerCase()){const duplicateReg=await env.DB.prepare("SELECT id FROM doctors WHERE lower(trim(registration_no))=lower(trim(?)) AND id<>? LIMIT 1").bind(nextReg,doctorMatch[1]).first();if(duplicateReg)return fail("A doctor with this registration number is already listed.",409);}}
     const fields=[],values=[];
     for(const key of keys){let value=body[key];if(["is_featured"].includes(key))value=value?1:0;else if(["consultation_fee","years_experience"].includes(key)){value=value===""||value===null?null:Number(value);if(value!==null&&!Number.isFinite(value))return fail("Invalid number for "+key);}else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(["status"].includes(key)&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
     fields.push("updated_at=CURRENT_TIMESTAMP");values.push(doctorMatch[1]);
@@ -182,6 +185,12 @@ export default {async fetch(request,env){
     const allowed=["name_bn","name_en","address_bn","address_en","area_bn","area_en","division_bn","division_en","phone","email","website","image_url","is_featured","status","source_url"];
     const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
     if(!keys.length)return fail("No editable hospital fields supplied");
+    const currentHospital=await env.DB.prepare("SELECT name_bn,name_en FROM hospitals WHERE id=?").bind(hospitalMatch[1]).first();
+    if(!currentHospital)return fail("Hospital not found",404);
+    const nextHospitalNameEn=typeof body.name_en==="string"?body.name_en.trim():currentHospital.name_en;
+    const nextHospitalNameBn=typeof body.name_bn==="string"?body.name_bn.trim():currentHospital.name_bn;
+    const duplicateHospital=await env.DB.prepare("SELECT id FROM hospitals WHERE id<>? AND (lower(trim(name_en))=lower(trim(?)) OR lower(trim(name_bn))=lower(trim(?))) LIMIT 1").bind(hospitalMatch[1],nextHospitalNameEn,nextHospitalNameBn).first();
+    if(duplicateHospital)return fail("This hospital is already listed. Edit the existing record instead.",409);
     const fields=[],values=[];
     for(const key of keys){let value=body[key];if(key==="is_featured")value=value?1:0;else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(key==="status"&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
     fields.push("updated_at=CURRENT_TIMESTAMP");values.push(hospitalMatch[1]);
