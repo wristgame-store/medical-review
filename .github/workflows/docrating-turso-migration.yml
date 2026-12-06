@@ -93,20 +93,81 @@ jobs:
           console.log("Turso destination is empty.");
           NODE
 
-      - name: Upload validated SQLite backup to Turso
+      - name: Import SQLite tables and records into Turso
         env:
           TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          HOST="${TURSO_URL#libsql://}"
-          HOST="${HOST#https://}"
-          HOST="${HOST%%/*}"
-          test -n "$HOST" || { echo "::error::Could not parse Turso database host"; exit 1; }
-          curl -fsS -X POST "https://$HOST/v1/upload" \
-            -H "Authorization: Bearer $TURSO_TOKEN" \
-            --data-binary @/tmp/docrating.sqlite
-          echo "SQLite backup uploaded."
+          python3 - <<'PY'
+          import sqlite3, json, base64
+          src = sqlite3.connect('/tmp/docrating.sqlite')
+          src.row_factory = sqlite3.Row
+          objects = src.execute("""
+            SELECT type, name, sql FROM sqlite_master
+            WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'
+            AND type IN ('table','index','trigger','view')
+            ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END, name
+          """).fetchall()
+          payload = {'objects': [], 'tables': []}
+          for obj in objects:
+              payload['objects'].append({'type': obj['type'], 'name': obj['name'], 'sql': obj['sql']})
+              if obj['type'] != 'table':
+                  continue
+              name = obj['name']
+              cols = [r['name'] for r in src.execute(f'PRAGMA table_info("{name.replace(chr(34), chr(34)*2)}")')]
+              rows = []
+              for row in src.execute(f'SELECT * FROM "{name.replace(chr(34), chr(34)*2)}"'):
+                  vals = []
+                  for value in tuple(row):
+                      if isinstance(value, bytes):
+                          vals.append({'__docrating_blob__': base64.b64encode(value).decode('ascii')})
+                      else:
+                          vals.append(value)
+                  rows.append(vals)
+              payload['tables'].append({'name': name, 'columns': cols, 'rows': rows})
+          with open('/tmp/docrating-data.json', 'w', encoding='utf-8') as f:
+              json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
+          print(f"Prepared {len(payload['tables'])} tables and " + str(sum(len(t['rows']) for t in payload['tables'])) + " rows.")
+          PY
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { createClient } from '@libsql/client';
+          const payload = JSON.parse(fs.readFileSync('/tmp/docrating-data.json', 'utf8'));
+          const db = createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_TOKEN });
+          const existing = await db.execute("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+          if (Number(existing.rows[0].n) !== 0) throw new Error('Turso database is not empty; refusing to import.');
+          const decode = value => {
+            if (Array.isArray(value)) return value.map(decode);
+            if (value && typeof value === 'object') {
+              if (Object.hasOwn(value, '__docrating_blob__')) return new Uint8Array(Buffer.from(value.__docrating_blob__, 'base64'));
+              return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, decode(v)]));
+            }
+            return value;
+          };
+          const tables = payload.objects.filter(o => o.type === 'table');
+          for (const obj of tables) await db.execute(obj.sql);
+          let total = 0;
+          for (const table of payload.tables) {
+            if (!table.rows.length) continue;
+            const quoted = table.columns.map(c => '"' + c.replaceAll('"','""') + '"').join(',');
+            const placeholders = table.columns.map(() => '?').join(',');
+            const sql = 'INSERT INTO "' + table.name.replaceAll('"','""') + '" (' + quoted + ') VALUES (' + placeholders + ')';
+            for (let i = 0; i < table.rows.length; i += 75) {
+              const batch = table.rows.slice(i, i + 75).map(row => ({ sql, args: row.map(decode) }));
+              await db.batch(batch, 'write');
+              total += batch.length;
+            }
+            console.log(table.name + ': imported ' + table.rows.length + ' rows');
+          }
+          for (const obj of payload.objects.filter(o => o.type !== 'table')) {
+            await db.execute(obj.sql);
+          }
+          const fk = await db.execute('PRAGMA foreign_key_check');
+          if (fk.rows.length) throw new Error('Foreign key check failed: ' + JSON.stringify(fk.rows.slice(0,10)));
+          console.log('Imported ' + total + ' rows; schema indexes/views/triggers restored; foreign_key_check passed.');
+          await db.close();
+          NODE
 
       - name: Verify imported table names and row counts
         env:
