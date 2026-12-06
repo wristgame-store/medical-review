@@ -39,6 +39,10 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 - Full specialty remapping after expansion: `migrations/0007_rebuild_doctor_specialty_links.sql`
 - Remaining specialty categories: `migrations/0008_add_remaining_specialties.sql`
 - Worker source: `workers/medical-review-api.js`
+- API deploy config: `wrangler.api.toml`
+- Admin UI: `/admin` (first-admin setup is available only before an admin account exists)
+- Admin API: `POST /api/admin/setup`, `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/summary`, `GET/PATCH /api/admin/reviews`, `GET/PATCH /api/admin/reports`, `GET/PATCH /api/admin/doctors`, and `GET/PATCH /api/admin/hospitals`.
+- Keep `ADMIN_SETUP_KEY` in Cloudflare Worker secrets only; never add it to frontend code or GitHub.
 
 ### API endpoints
 
@@ -58,7 +62,7 @@ The API has basic per-IP limits on public write requests. Reviews are not publis
 
 1. Finish importing all remaining directory pages, especially Apollo JMI's remaining pages and any additional current consultants not included in this first batch.
 2. Verify each doctor profile and active hospital affiliation with the hospital before marking the entry as fully verified.
-3. Add secure administrator authentication, role-protected review moderation, and admin-only doctor/hospital editing. The current admin dashboard is still a visual prototype and is not secure.
+3. Secure admin foundation is implemented: one-time first-admin setup protected by the Worker secret `ADMIN_SETUP_KEY`, password hashing, expiring server-side sessions, review approval/rejection/hiding, report handling, and admin-only doctor/hospital profile editing. Complete a live end-to-end test and set the initial admin account before public launch.
 4. Add Turnstile or equivalent anti-abuse protection, privacy notice, consent process, and appropriate handling of user data.
 5. Add a user identity/verification strategy to reduce fake or abusive reviews. The current review form stores anonymous submissions as pending.
 6. Do not reuse hospital profile photos or copy extended profile biographies without permission. Obtain permission for image reuse and any protected content.
