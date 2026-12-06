@@ -12,13 +12,13 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 ## Current directory import
 
 - 5 hospital facilities in D1: Green Life Hospital, Apollo JMI, Central Hospital Limited, Labaid Cardiac Hospital, and Labaid Specialized Hospital.
-- 327 published doctor records were imported from the public directory content accessible during the initial collection.
-- Current import counts by facility: Green Life 152; Central Hospital 86; Labaid Cardiac 35; Labaid Specialized 41; Apollo JMI 14.
+- 409 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 37 specialties.
+- Current affiliation counts by facility: Green Life 152; Central Hospital 86; Labaid Cardiac 35; Labaid Specialized 41; Apollo JMI 96. A doctor can be affiliated with more than one facility.
 - The Labaid website lists multiple facilities; Cardiac and Specialized Hospital are represented separately.
 - Some doctors may practice at more than one facility. Affiliations are stored separately from doctor profiles.
 - The four earlier fictional demo doctor records and three demo hospital records are archived/draft and are not shown in the public directory.
 - Public profile images, private personal contact information, and unverified chamber schedules were not copied. Missing credentials remain blank rather than being invented.
-- The first import is a useful starting directory, not a guarantee that every consultant currently employed by each hospital is included. Apollo JMI's page indicates 119 total results; only the first accessible page was imported. Please verify entries and complete additional pages before describing the directory as exhaustive.
+- This is a substantial initial import, not a guarantee that every currently available consultant is included. Apollo JMI's directory indicates 119 total results; 96 unique profiles are currently imported. Central Hospital says it has more than 88 doctors; 86 directory profiles are imported. Additional pages and current availability still need verification before describing the directory as exhaustive.
 - Source links are stored with the doctor/hospital records so visitors can open the original hospital listing. Directory information can change; confirm chamber availability and appointment details directly with the hospital.
 
 ## Cloudflare backend
@@ -31,6 +31,8 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 - Demo seed history: `migrations/0002_demo_directory_seed.sql` (the demo records are archived/draft)
 - Rate-limit schema: `migrations/0003_api_rate_limits.sql`
 - Official directory import: `migrations/0004_official_hospital_directory_import.sql`
+- Expanded specialty catalog and doctor links: `migrations/0005_specialty_catalog_and_links.sql`
+- Apollo JMI directory expansion: `migrations/0006_apollo_jmi_directory_expansion.sql`
 - Worker source: `workers/medical-review-api.js`
 
 ### API endpoints
