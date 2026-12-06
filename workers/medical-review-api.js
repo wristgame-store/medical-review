@@ -146,7 +146,7 @@ export default {async fetch(request,env){
    if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.mime_type)||photo.data.length>440000||!/^[A-Za-z0-9+/]+={0,2}$/.test(photo.data)))return fail("Photo must be JPG, PNG or WebP and no larger than 320 KB");
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
    if(custom){
-    const facilityName=typeof body.facility_name==="string"?body.facility_name.trim().slice(0,160):"",doctorName=typeof body.doctor_name==="string"?body.doctor_name.trim().slice(0,160):"",specialty=typeof body.specialty==="string"?body.specialty.trim().slice(0,120):"";
+    const facilityName=typeof body.facility_name==="string"?body.facility_name.trim().slice(0,160):"",doctorName=typeof body.doctor_name==="string"?body.doctor_name.trim().slice(0,160):"",specialty=typeof body.specialty==="string"?body.specialty.trim().slice(0,120):"",qualifications=typeof body.doctor_qualifications==="string"?body.doctor_qualifications.trim().slice(0,500):"";
     const division=typeof body.division_en==="string"?body.division_en.trim():"",district=typeof body.district_en==="string"?body.district_en.trim():"",upazila=typeof body.upazila_en==="string"?body.upazila_en.trim().slice(0,120):"";
     if(!facilityName&&!doctorName)return fail("Enter a hospital or doctor name");
     if((facilityName&&facilityName.length<2)||(doctorName&&doctorName.length<2))return fail("Names must contain at least 2 characters");
@@ -160,7 +160,7 @@ export default {async fetch(request,env){
     if(doctorName){
      const existingDoctor=await env.DB.prepare("SELECT id FROM doctors WHERE status!='archived' AND (lower(trim(name_en))=lower(trim(?)) OR lower(trim(name_bn))=lower(trim(?))) LIMIT 1").bind(doctorName,doctorName).first();
      if(existingDoctor)doctorId=existingDoctor.id;
-     else {doctorId=crypto.randomUUID();await env.DB.prepare("INSERT INTO doctors (id,name_bn,name_en,title_en,source_url,source_name,status) VALUES (?,?,?,?,?,?,'draft')").bind(doctorId,doctorName,doctorName,specialty||null,"patient-submitted","Patient-submitted — unverified").run();}
+     else {doctorId=crypto.randomUUID();await env.DB.prepare("INSERT INTO doctors (id,name_bn,name_en,title_en,qualifications_en,source_url,source_name,status) VALUES (?,?,?,?,?,?,?,'draft')").bind(doctorId,doctorName,doctorName,specialty||null,qualifications||null,"patient-submitted","Patient-submitted — unverified").run();}
      if(hospitalId){const link=await env.DB.prepare("SELECT doctor_id FROM doctor_hospitals WHERE doctor_id=? AND hospital_id=?").bind(doctorId,hospitalId).first();if(!link)await env.DB.prepare("INSERT INTO doctor_hospitals (doctor_id,hospital_id) VALUES (?,?)").bind(doctorId,hospitalId).run();}
     }
    }
@@ -235,7 +235,7 @@ export default {async fetch(request,env){
 
    if(url.pathname==="/api/admin/doctors"&&request.method==="GET"){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
-    const result=await env.DB.prepare("SELECT id,name_bn,name_en,title_bn,title_en,qualifications_bn,qualifications_en,phone,email,consultation_fee,is_featured,status,registration_no,years_experience,source_url FROM doctors WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 500").bind(like,like).all();return json({data:result.results});
+    const result=await env.DB.prepare("SELECT id,name_bn,name_en,title_bn,title_en,qualifications_bn,qualifications_en,phone,email,consultation_fee,is_featured,status,registration_no,years_experience,source_url,source_name FROM doctors WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 500").bind(like,like).all();return json({data:result.results});
    }
    if(url.pathname==="/api/admin/doctors"&&request.method==="POST"){
     const body=await request.json();
@@ -272,7 +272,7 @@ export default {async fetch(request,env){
    }
    if(url.pathname==="/api/admin/hospitals"&&request.method==="GET"){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
-    const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,phone,email,website,image_url,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
+    const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,district_en,facility_type,phone,email,website,image_url,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
    }
    if(url.pathname==="/api/admin/hospitals"&&request.method==="POST"){
     const body=await request.json();
