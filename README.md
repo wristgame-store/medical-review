@@ -12,7 +12,7 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 ## Current directory import
 
 - 5 hospital facilities in D1: Green Life Hospital, Apollo JMI, Central Hospital Limited, Labaid Cardiac Hospital, and Labaid Specialized Hospital.
-- 409 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 37 specialties.
+- 409 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 37 specialties (655 doctor-to-specialty links).
 - Current affiliation counts by facility: Green Life 152; Central Hospital 86; Labaid Cardiac 35; Labaid Specialized 41; Apollo JMI 96. A doctor can be affiliated with more than one facility.
 - The Labaid website lists multiple facilities; Cardiac and Specialized Hospital are represented separately.
 - Some doctors may practice at more than one facility. Affiliations are stored separately from doctor profiles.
@@ -33,6 +33,7 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 - Official directory import: `migrations/0004_official_hospital_directory_import.sql`
 - Expanded specialty catalog and doctor links: `migrations/0005_specialty_catalog_and_links.sql`
 - Apollo JMI directory expansion: `migrations/0006_apollo_jmi_directory_expansion.sql`
+- Full specialty remapping after expansion: `migrations/0007_rebuild_doctor_specialty_links.sql`
 - Worker source: `workers/medical-review-api.js`
 
 ### API endpoints
