@@ -1,0 +1,93 @@
+name: DocRating D1 to Turso migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_migration:
+        description: "Type MIGRATE to import the latest Cloudflare D1 export into Turso"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: ${{ inputs.confirm_migration == 'MIGRATE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check required secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TURSO_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          test -n "$CF_TOKEN" || (echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1)
+          test -n "$TURSO_URL" || (echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1)
+          test -n "$TURSO_TOKEN" || (echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1)
+
+      - uses: actions/checkout@v4
+
+      - name: Export complete D1 database
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_ACCOUNT_ID" || (echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1)
+          DB_ID="b8eb1ed7-d0a5-467c-92de-cce6613fd10b"
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/d1/database/$DB_ID/export"
+          RESPONSE=$(curl -fsS -X POST "$API" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"output_format":"polling","dump_options":{"no_data":false,"no_schema":false}}')
+          BOOKMARK=$(echo "$RESPONSE" | jq -r '.result.at_bookmark // .result.bookmark // empty')
+          DOWNLOAD=$(echo "$RESPONSE" | jq -r '.result[].result.url // .result.url // empty')
+          for i in $(seq 1 60); do
+            if [ -n "$DOWNLOAD" ]; then break; fi
+            test -n "$BOOKMARK" || { echo "$RESPONSE"; exit 1; }
+            RESPONSE=$(curl -fsS -X POST "$API" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "$(jq -nc --arg b "$BOOKMARK" '{output_format:"polling",current_bookmark:$b}')")
+            DOWNLOAD=$(echo "$RESPONSE" | jq -r '.. | objects | .url? // empty' | head -n1)
+            BOOKMARK=$(echo "$RESPONSE" | jq -r '.. | objects | .at_bookmark? // .bookmark? // empty' | head -n1)
+            sleep 2
+          done
+          test -n "$DOWNLOAD" || { echo "::error::D1 export did not finish"; echo "$RESPONSE"; exit 1; }
+          curl -fL "$DOWNLOAD" -o /tmp/docrating.sql
+          test -s /tmp/docrating.sql
+          echo "Export downloaded: $(wc -c </tmp/docrating.sql) bytes"
+
+      - name: Restore SQL into a local SQLite database
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y sqlite3
+          sqlite3 /tmp/docrating.sqlite < /tmp/docrating.sql
+          sqlite3 /tmp/docrating.sqlite 'PRAGMA integrity_check;'
+          sqlite3 /tmp/docrating.sqlite "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+
+      - name: Install Turso CLI
+        run: |
+          curl -sSfL https://get.tur.so/install.sh | bash
+          echo "$HOME/.turso" >> "$GITHUB_PATH"
+
+      - name: Import SQLite backup into Turso
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          turso db import --help
+          turso db import docrating /tmp/docrating.sqlite --url "$TURSO_DATABASE_URL" --auth-token "$TURSO_AUTH_TOKEN"
+
+      - name: Verify destination tables
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          turso db shell docrating --url "$TURSO_DATABASE_URL" --auth-token "$TURSO_AUTH_TOKEN" \
+            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
