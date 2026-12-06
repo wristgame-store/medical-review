@@ -165,14 +165,14 @@ export default {async fetch(request,env){
     const {results}=await env.DB.prepare("SELECT u.id,u.name,u.email,u.phone,u.status,u.email_verified_at,u.created_at,u.updated_at,(SELECT COUNT(*) FROM reviews r WHERE r.user_id=u.id) AS review_count,(SELECT COUNT(*) FROM reviews r WHERE r.user_id=u.id AND r.status='pending') AS pending_reviews FROM users u WHERE u.role='user' AND (u.name LIKE ? OR u.email LIKE ?) ORDER BY u.created_at DESC LIMIT 300").bind(like,like).all();
     return json({data:results});
    }
-   const patientAdminMatch=url.pathname.match(/^\\/api\\/admin\\/patients\\/([a-f0-9-]+)$/i);
-   if(patientAdminMatch&&request.method==="PATCH"){
+   const patientAdminId=url.pathname.startsWith("/api/admin/patients/")?url.pathname.slice("/api/admin/patients/".length):"";
+   if(patientAdminId&&request.method==="PATCH"){
     const body=await request.json(),status=body.status;
     if(!["active","suspended"].includes(status))return fail("Patient status must be active or suspended");
-    const result=await env.DB.prepare("UPDATE users SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND role='user'").bind(status,patientAdminMatch[1]).run();
+    const result=await env.DB.prepare("UPDATE users SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND role='user'").bind(status,patientAdminId).run();
     if(!result.meta?.changes)return fail("Patient account not found",404);
-    if(status==="suspended")await env.DB.prepare("DELETE FROM user_sessions WHERE user_id=?").bind(patientAdminMatch[1]).run();
-    return json({ok:true,id:patientAdminMatch[1],status});
+    if(status==="suspended")await env.DB.prepare("DELETE FROM user_sessions WHERE user_id=?").bind(patientAdminId).run();
+    return json({ok:true,id:patientAdminId,status});
    }
    if(url.pathname==="/api/admin/summary"&&request.method==="GET"){
     const rows=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM doctors WHERE status='published') AS doctors,(SELECT COUNT(*) FROM hospitals WHERE status='published') AS hospitals,(SELECT COUNT(*) FROM reviews) AS reviews,(SELECT COUNT(*) FROM reviews WHERE status='pending') AS pending_reviews,(SELECT COUNT(*) FROM review_reports WHERE status='pending') AS pending_reports").first();return json({data:rows,user:admin});
