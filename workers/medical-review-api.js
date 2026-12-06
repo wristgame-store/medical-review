@@ -119,6 +119,36 @@ export default {async fetch(request,env){
     const result=await env.DB.prepare("UPDATE reviews SET status=?,moderation_note=?,moderated_by=?,moderated_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,note,admin.id,reviewMatch[1]).run();
     if(!result.meta?.changes)return fail("Review not found",404);return json({ok:true,id:reviewMatch[1],status});
    }
+
+   if(url.pathname==="/api/admin/doctors"&&request.method==="GET"){
+    const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
+    const result=await env.DB.prepare("SELECT id,name_bn,name_en,title_bn,title_en,qualifications_bn,qualifications_en,phone,email,consultation_fee,is_featured,status,registration_no,years_experience,source_url FROM doctors WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 500").bind(like,like).all();return json({data:result.results});
+   }
+   const doctorMatch=url.pathname.match(/^\/api\/admin\/doctors\/([a-f0-9-]+)$/i);
+   if(doctorMatch&&request.method==="PATCH"){
+    const allowed=["name_bn","name_en","title_bn","title_en","qualifications_bn","qualifications_en","phone","email","consultation_fee","is_featured","status","registration_no","years_experience","source_url"];
+    const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
+    if(!keys.length)return fail("No editable doctor fields supplied");
+    const fields=[],values=[];
+    for(const key of keys){let value=body[key];if(["is_featured"].includes(key))value=value?1:0;else if(["consultation_fee","years_experience"].includes(key))value=value===""||value===null?null:Number(value);else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(["status"].includes(key)&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
+    fields.push("updated_at=CURRENT_TIMESTAMP");values.push(doctorMatch[1]);
+    const result=await env.DB.prepare("UPDATE doctors SET "+fields.join(",")+" WHERE id=?").bind(...values).run();if(!result.meta?.changes)return fail("Doctor not found",404);return json({ok:true,id:doctorMatch[1]});
+   }
+   if(url.pathname==="/api/admin/hospitals"&&request.method==="GET"){
+    const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
+    const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,phone,email,website,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
+   }
+   const hospitalMatch=url.pathname.match(/^\/api\/admin\/hospitals\/([a-f0-9-]+)$/i);
+   if(hospitalMatch&&request.method==="PATCH"){
+    const allowed=["name_bn","name_en","address_bn","address_en","area_bn","area_en","phone","email","website","is_featured","status","source_url"];
+    const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
+    if(!keys.length)return fail("No editable hospital fields supplied");
+    const fields=[],values=[];
+    for(const key of keys){let value=body[key];if(key==="is_featured")value=value?1:0;else if(value!==null&&typeof value!=="string")return fail("Invalid value for "+key);if(key==="status"&&!["published","draft","archived"].includes(value))return fail("Invalid status");fields.push(key+"=?");values.push(value);}
+    fields.push("updated_at=CURRENT_TIMESTAMP");values.push(hospitalMatch[1]);
+    const result=await env.DB.prepare("UPDATE hospitals SET "+fields.join(",")+" WHERE id=?").bind(...values).run();if(!result.meta?.changes)return fail("Hospital not found",404);return json({ok:true,id:hospitalMatch[1]});
+   }
+
    if(url.pathname==="/api/admin/reports"&&request.method==="GET"){
     const status=(url.searchParams.get("status")||"pending").trim();if(!["pending","reviewed","dismissed","all"].includes(status))return fail("Invalid report status");
     const sql="SELECT rr.id,rr.review_id,rr.reason,rr.details,rr.status,rr.created_at,r.body AS review_body,r.rating,COALESCE(d.name_en,h.name_en) AS profile_name FROM review_reports rr JOIN reviews r ON r.id=rr.review_id LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id "+(status==="all"?"":"WHERE rr.status=? ")+"ORDER BY rr.created_at DESC LIMIT 200";
