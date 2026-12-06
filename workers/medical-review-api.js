@@ -87,7 +87,7 @@ export default {async fetch(request,env){
    const admins=await env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE role='admin'").first();
    if((admins?.count||0)>0)return fail("Admin account has already been initialized",409);
    const body=await request.json(),name=typeof body.name==="string"?body.name.trim().slice(0,100):"",email=typeof body.email==="string"?body.email.trim().toLowerCase().slice(0,160):"",password=typeof body.password==="string"?body.password:"";
-   if(name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<12||password.length>128)return fail("Enter a name, valid email, and password of 12–128 characters");
+   if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||password.length<12||password.length>128)return fail("Enter a name, valid email, and password of 12–128 characters");
    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
    const id=crypto.randomUUID(),hash=await passwordHash(password);
    await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status,email_verified_at) VALUES (?,?,?,?,'admin','active',CURRENT_TIMESTAMP)").bind(id,name,email,hash).run();
@@ -100,7 +100,7 @@ export default {async fetch(request,env){
    const session=await createAdminSession(user.id,env);return json({user:{id:user.id,name:user.name,email:user.email,role:user.role},...session});
   }
   if(url.pathname==="/api/admin/logout"&&request.method==="POST"){
-   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
+   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
   }
   if(url.pathname.startsWith("/api/admin/")){
    const admin=await adminSession(request,env);if(!admin)return fail("Admin login required",401);
@@ -112,7 +112,7 @@ export default {async fetch(request,env){
     const sql="SELECT r.id,r.doctor_id,r.hospital_id,r.rating,r.title,r.body,r.visit_date,r.status,r.created_at,COALESCE(d.name_en,h.name_en) AS profile_name FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id "+(status==="all"?"":"WHERE r.status=? ")+"ORDER BY r.created_at DESC LIMIT 200";
     const result=status==="all"?await env.DB.prepare(sql).all():await env.DB.prepare(sql).bind(status).all();return json({data:result.results});
    }
-   const reviewMatch=url.pathname.match(/^\\/api\\/admin\\/reviews\\/([a-f0-9-]+)$/i);
+   const reviewMatch=url.pathname.match(/^\/api\/admin\/reviews\/([a-f0-9-]+)$/i);
    if(reviewMatch&&request.method==="PATCH"){
     const body=await request.json(),status=body.status,note=typeof body.moderation_note==="string"?body.moderation_note.trim().slice(0,1000):null;
     if(!["approved","rejected","hidden"].includes(status))return fail("Invalid moderation status");
@@ -124,7 +124,7 @@ export default {async fetch(request,env){
     const sql="SELECT rr.id,rr.review_id,rr.reason,rr.details,rr.status,rr.created_at,r.body AS review_body,r.rating,COALESCE(d.name_en,h.name_en) AS profile_name FROM review_reports rr JOIN reviews r ON r.id=rr.review_id LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id "+(status==="all"?"":"WHERE rr.status=? ")+"ORDER BY rr.created_at DESC LIMIT 200";
     const result=status==="all"?await env.DB.prepare(sql).all():await env.DB.prepare(sql).bind(status).all();return json({data:result.results});
    }
-   const reportMatch=url.pathname.match(/^\\/api\\/admin\\/reports\\/([a-f0-9-]+)$/i);
+   const reportMatch=url.pathname.match(/^\/api\/admin\/reports\/([a-f0-9-]+)$/i);
    if(reportMatch&&request.method==="PATCH"){
     const body=await request.json(),status=body.status;if(!["reviewed","dismissed"].includes(status))return fail("Invalid report status");
     const result=await env.DB.prepare("UPDATE review_reports SET status=?,handled_by=?,handled_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,admin.id,reportMatch[1]).run();
