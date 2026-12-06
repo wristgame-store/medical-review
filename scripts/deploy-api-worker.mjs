@@ -31,7 +31,7 @@ const metadata = {
   compatibility_date: "2026-12-06",
   compatibility_flags: [],
   bindings: [
-    { type: "d1", name: "DB", id: databaseId }
+    { type: "d1", name: "DB", database_id: databaseId }
   ],
   // Retain the existing ADMIN_SETUP_KEY secret without reading or exposing its value.
   keep_bindings: ["secret_text"],
