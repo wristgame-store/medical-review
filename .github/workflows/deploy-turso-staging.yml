@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://medical-review-api-turso-staging.skytechltd005.workers.dev"
-          for path in "/api/health" "/api/specialties" "/api/hospitals?district=Dhaka" "/api/doctors?search=" "/api/reviews/recent"; do
+          for path in "/api/health" "/api/divisions" "/api/specialties" "/api/hospitals?district=Dhaka" "/api/doctors?search=" "/api/reviews/recent"; do
             status=$(curl -sS "$BASE$path" -o /tmp/response.json -w '%{http_code}')
             echo "GET $path -> HTTP $status"
             if [ "$status" != "200" ]; then
