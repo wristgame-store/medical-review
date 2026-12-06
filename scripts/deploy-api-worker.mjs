@@ -29,6 +29,7 @@ const source = await readFile("workers/medical-review-api.js", "utf8");
 const reviewPhotoMigration = await readFile("migrations/0002_review_photos.sql", "utf8");
 const chattogramDoctorMigration = await readFile("migrations/0014_chattogram_medical_college_draft_doctors.sql", "utf8");
 const mymensinghDoctorMigration = await readFile("migrations/0015_mymensingh_medical_college_draft_doctors.sql", "utf8");
+const rajshahiDoctorMigration = await readFile("migrations/0016_rajshahi_medical_college_medicine_draft_doctors.sql", "utf8");
 
 console.log("Applying DocRating database migrations...");
 await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
@@ -45,6 +46,11 @@ await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ sql: mymensinghDoctorMigration })
+});
+await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ sql: rajshahiDoctorMigration })
 });
 const metadata = {
   main_module: "worker.js",
