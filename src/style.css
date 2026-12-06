@@ -49,3 +49,5 @@
 .admin-edit-grid input{width:100%;min-width:0;padding:10px 11px;border:1px solid #dce6e1;border-radius:8px;background:#fbfdfc;font:inherit;color:#24423d}
 .admin-edit-grid input:focus{outline:2px solid #a7cfc4;border-color:#28796d}
 @media(max-width:600px){.admin-edit-grid{grid-template-columns:1fr}}
+
+.admin-edit-grid select{width:100%;min-width:0;padding:10px 11px;border:1px solid #dce6e1;border-radius:8px;background:#fbfdfc;font:inherit;color:#24423d}
