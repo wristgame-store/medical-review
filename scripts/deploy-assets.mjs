@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || "58acf9a8aef0ad1171941b8974e73bbe";
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const workerName = "docrating";
 const root = path.resolve("dist");
