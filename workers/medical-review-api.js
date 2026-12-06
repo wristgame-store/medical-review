@@ -163,23 +163,23 @@ export default {async fetch(request,env){
    }
    if(url.pathname==="/api/admin/hospitals"&&request.method==="GET"){
     const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
-    const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,phone,email,website,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
+    const result=await env.DB.prepare("SELECT id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,phone,email,website,image_url,is_featured,status,source_url FROM hospitals WHERE name_en LIKE ? OR name_bn LIKE ? ORDER BY name_en LIMIT 200").bind(like,like).all();return json({data:result.results});
    }
    if(url.pathname==="/api/admin/hospitals"&&request.method==="POST"){
     const body=await request.json();
     const nameBn=typeof body.name_bn==="string"?body.name_bn.trim().slice(0,160):"";
     const nameEn=typeof body.name_en==="string"?body.name_en.trim().slice(0,160):"";
     if(!nameBn||!nameEn)return fail("Hospital name is required in Bangla and English");
-    const fields=["address_bn","address_en","area_bn","area_en","division_bn","division_en","phone","email","website","source_url"];
+    const fields=["address_bn","address_en","area_bn","area_en","division_bn","division_en","phone","email","website","image_url","source_url"];
     const values=fields.map(k=>typeof body[k]==="string"?body[k].trim().slice(0,1000):null);
     const duplicate=await env.DB.prepare("SELECT id FROM hospitals WHERE lower(name_en)=lower(?) OR lower(name_bn)=lower(?) LIMIT 1").bind(nameEn,nameBn).first();if(duplicate)return fail("This hospital is already listed. Edit the existing record instead.",409);
     const id=crypto.randomUUID();
-    await env.DB.prepare("INSERT INTO hospitals (id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,phone,email,website,source_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'draft')").bind(id,nameBn,nameEn,...values).run();
+    await env.DB.prepare("INSERT INTO hospitals (id,name_bn,name_en,address_bn,address_en,area_bn,area_en,division_bn,division_en,phone,email,website,image_url,source_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'draft')").bind(id,nameBn,nameEn,...values).run();
     return json({ok:true,id,status:"draft"},201);
    }
    const hospitalMatch=url.pathname.match(/^\/api\/admin\/hospitals\/([a-f0-9-]+)$/i);
    if(hospitalMatch&&request.method==="PATCH"){
-    const allowed=["name_bn","name_en","address_bn","address_en","area_bn","area_en","division_bn","division_en","phone","email","website","is_featured","status","source_url"];
+    const allowed=["name_bn","name_en","address_bn","address_en","area_bn","area_en","division_bn","division_en","phone","email","website","image_url","is_featured","status","source_url"];
     const body=await request.json(),keys=Object.keys(body).filter(k=>allowed.includes(k));
     if(!keys.length)return fail("No editable hospital fields supplied");
     const fields=[],values=[];
