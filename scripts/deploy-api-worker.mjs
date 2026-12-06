@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || "58acf9a8aef0ad1171941b8974e73bbe";
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const workerName = "medical-review-api";
 const databaseId = "b8eb1ed7-d0a5-467c-92de-cce6613fd10b";
