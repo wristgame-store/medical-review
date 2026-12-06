@@ -1,0 +1,10 @@
+name = "medical-review-api-turso-staging"
+main = "workers/medical-review-api.js"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
