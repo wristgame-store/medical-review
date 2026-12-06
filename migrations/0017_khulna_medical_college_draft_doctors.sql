@@ -65,18 +65,6 @@ WHERE d.id IN (
 )
 AND EXISTS (SELECT 1 FROM hospitals h WHERE h.id='dghs-1800');
 
-WITH rel(doctor_id, specialty_id) AS (
-  VALUES
-    ('kmc-tarikul-islam', 'plastic-surgery'),
-    ('kmc-srabonti-ghosh', 'microbiology'),
-    ('kmc-din-ul-islam', 'microbiology'),
-    ('kmc-shahanaz-pervin', 'microbiology'),
-    ('kmc-rana-kumar-biswas', 'gastro'),
-    ('kmc-sm-tushar-alom', 'microbiology'),
-    ('kmc-joyanta-kumar-das', 'gyne'),
-    ('kmc-md-showkat-ali', 'child'),
-    ('kmc-mahabubur-roshed', 'pathology')
-)
 INSERT OR IGNORE INTO specialties (id, name_bn, name_en)
 VALUES ('physiology', 'ফিজিওলজি', 'Physiology');
 
