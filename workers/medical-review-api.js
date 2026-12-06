@@ -82,7 +82,7 @@ export default {async fetch(request,env){
    const length=Number(request.headers.get("content-length")||0);if(length>12000)return fail("Request too large",413);
    const body=await request.json(),doctorId=typeof body.doctor_id==="string"?body.doctor_id.trim():"",hospitalId=typeof body.hospital_id==="string"?body.hospital_id.trim():"";
    if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Select exactly one doctor or hospital");
-   const rating=Number(body.rating),reviewText=typeof body.body==="string"?body.body.trim():"",title=typeof body.title==="string"?body.title.trim().slice(0,160):null,visitDate=typeof body.visit_date==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(body.visit_date)?body.visit_date:null;
+   const rating=Number(body.rating),reviewText=typeof body.body==="string"?body.body.trim():"",title=typeof body.title==="string"?body.title.trim().slice(0,160):null,visitDate=typeof body.visit_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(body.visit_date)?body.visit_date:null;
    if(!Number.isInteger(rating)||rating<1||rating>5)return fail("Rating must be between 1 and 5");if(reviewText.length<10||reviewText.length>5000)return fail("Review must be 10–5000 characters");
    const target=doctorId?await env.DB.prepare("SELECT id FROM doctors WHERE id=? AND status='published'").bind(doctorId).first():await env.DB.prepare("SELECT id FROM hospitals WHERE id=? AND status='published'").bind(hospitalId).first();if(!target)return fail("Selected profile was not found",404);
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
