@@ -1,0 +1,1 @@
+One-time authorized trigger for the DocRating D1 to Turso migration workflow. The workflow validates the D1 export and imports into the Turso destination; production remains on D1 until separate verification and cutover approval.
