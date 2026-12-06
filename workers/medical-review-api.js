@@ -46,7 +46,7 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/specialties"&&request.method==="GET"){const {results}=await env.DB.prepare("SELECT id,name_bn,name_en FROM specialties WHERE is_active=1 ORDER BY name_en").all();return json({data:results});}
   if(url.pathname==="/api/doctors"&&request.method==="GET"){
    const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%",hospitalId=(url.searchParams.get("hospital_id")||"").trim();
-   const sql=`SELECT d.id,d.name_bn,d.name_en,d.title_bn,d.title_en,d.qualifications_bn,d.qualifications_en,d.image_url,d.consultation_fee,d.is_featured,d.source_url,d.source_name,d.source_checked_at,d.registration_no,d.years_experience,
+   const sql=`SELECT d.id,d.name_bn,d.name_en,d.title_bn,d.title_en,d.qualifications_bn,d.qualifications_en,d.image_url,d.image_source_url,d.consultation_fee,d.is_featured,d.source_url,d.source_name,d.source_checked_at,d.registration_no,d.years_experience,
     (SELECT GROUP_CONCAT(h.name_bn,' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_names_bn,
     (SELECT GROUP_CONCAT(h.name_en,' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_names_en,
     (SELECT GROUP_CONCAT(COALESCE(h.area_en,h.address_en),' • ') FROM doctor_hospitals dh JOIN hospitals h ON h.id=dh.hospital_id WHERE dh.doctor_id=d.id AND h.status='published') AS hospital_areas_en,
@@ -62,7 +62,7 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/hospitals"&&request.method==="GET"){
    const division=(url.searchParams.get("division")||"").trim();
-   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.district_en,h.division_bn,h.division_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,h.facility_type,
+   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.district_en,h.division_bn,h.division_en,h.phone,h.website,h.image_url,h.image_source_url,h.is_featured,h.source_url,h.source_checked_at,h.facility_type,
     rs.rating AS rating,COALESCE(rs.review_count,0) AS review_count,COALESCE(ds.doctor_count,0) AS doctor_count,dep.departments AS departments
     FROM hospitals h
     LEFT JOIN (SELECT hospital_id,ROUND(AVG(rating),1) AS rating,COUNT(*) AS review_count FROM reviews WHERE status='approved' GROUP BY hospital_id) rs ON rs.hospital_id=h.id
