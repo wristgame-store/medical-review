@@ -27,6 +27,17 @@ async function createAdminSession(userId,env){
  return {token,expires_at:expires};
 }
 
+async function patientSession(request,env){
+ const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(!token)return null;
+ const tokenHash=await digest(token);
+ return await env.DB.prepare("SELECT u.id,u.name,u.email,u.role FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active' AND u.role='user'").bind(tokenHash).first();
+}
+async function createPatientSession(userId,env){
+ const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),expires=new Date(Date.now()+30*24*60*60*1000).toISOString().replace("T"," ").slice(0,19);
+ await env.DB.prepare("INSERT INTO user_sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(),userId,tokenHash,expires).run();
+ return {token,expires_at:expires};
+}
+
 async function writeLimit(request,env){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));
@@ -74,20 +85,45 @@ export default {async fetch(request,env){
    const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.created_at,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.status='approved' ORDER BY r.created_at DESC LIMIT 12").all();
    return json({data:results,count:results.length});
   }
+  if(url.pathname==="/api/auth/register"&&request.method==="POST"){
+   const body=await request.json(),name=typeof body.name==="string"?body.name.trim().slice(0,100):"",email=typeof body.email==="string"?body.email.trim().toLowerCase().slice(0,160):"",password=typeof body.password==="string"?body.password:"";
+   if(name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<10||password.length>128)return fail("Enter your name, a valid email, and a password of 10–128 characters");
+   if(!await writeLimit(request,env))return fail("Too many attempts. Please try again later.",429);
+   const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
+   const id=crypto.randomUUID(),hash=await passwordHash(password);
+   await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status) VALUES (?,?,?,?,'user','active')").bind(id,name,email,hash).run();
+   const session=await createPatientSession(id,env);return json({message:"Account created",user:{id,name,email,role:"user",email_verified:false},...session},201);
+  }
+  if(url.pathname==="/api/auth/login"&&request.method==="POST"){
+   const body=await request.json(),email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
+   if(!await writeLimit(request,env))return fail("Too many attempts. Please try again later.",429);
+   const user=await env.DB.prepare("SELECT id,name,email,password_hash,role FROM users WHERE email=? AND status='active' AND role='user'").bind(email).first();
+   if(!user||!await passwordMatches(password,user.password_hash))return fail("Email or password is incorrect",401);
+   const session=await createPatientSession(user.id,env);return json({user:{id:user.id,name:user.name,email:user.email,role:"user"},...session});
+  }
+  if(url.pathname==="/api/auth/me"&&request.method==="GET"){
+   const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);return json({user});
+  }
+  if(url.pathname==="/api/auth/logout"&&request.method==="POST"){
+   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
+  }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
    const stmt=doctorId?env.DB.prepare("SELECT id,doctor_id,rating,title,body,created_at FROM reviews WHERE doctor_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(doctorId):env.DB.prepare("SELECT id,hospital_id,rating,title,body,created_at FROM reviews WHERE hospital_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(hospitalId);
    const {results}=await stmt.all();return json({data:results});
   }
   if(url.pathname==="/api/reviews"&&request.method==="POST"){
+   const user=await patientSession(request,env);if(!user)return fail("Please sign in before submitting a review",401);
    const length=Number(request.headers.get("content-length")||0);if(length>12000)return fail("Request too large",413);
    const body=await request.json(),doctorId=typeof body.doctor_id==="string"?body.doctor_id.trim():"",hospitalId=typeof body.hospital_id==="string"?body.hospital_id.trim():"";
    if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Select exactly one doctor or hospital");
    const rating=Number(body.rating),reviewText=typeof body.body==="string"?body.body.trim():"",title=typeof body.title==="string"?body.title.trim().slice(0,160):null,visitDate=typeof body.visit_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(body.visit_date)?body.visit_date:null;
    if(!Number.isInteger(rating)||rating<1||rating>5)return fail("Rating must be between 1 and 5");if(reviewText.length<10||reviewText.length>5000)return fail("Review must be 10–5000 characters");
    const target=doctorId?await env.DB.prepare("SELECT id FROM doctors WHERE id=? AND status='published'").bind(doctorId).first():await env.DB.prepare("SELECT id FROM hospitals WHERE id=? AND status='published'").bind(hospitalId).first();if(!target)return fail("Selected profile was not found",404);
+   const duplicate=doctorId?await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND doctor_id=? LIMIT 1").bind(user.id,doctorId).first():await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND hospital_id=? LIMIT 1").bind(user.id,hospitalId).first();
+   if(duplicate)return fail("You have already submitted a review for this profile",409);
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO reviews (id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,'pending')").bind(id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
+   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO reviews (id,user_id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,?,'pending')").bind(id,user.id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
   }
 
   if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
