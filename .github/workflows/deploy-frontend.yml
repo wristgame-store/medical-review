@@ -22,9 +22,8 @@ jobs:
         run: npm install
       - name: Build frontend
         run: npm run build
-      - name: Deploy to Cloudflare Workers Static Assets
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --name docrating --assets ./dist --compatibility-date 2026-12-06
+      - name: Deploy DocRating assets through Cloudflare API
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/deploy-assets.mjs
