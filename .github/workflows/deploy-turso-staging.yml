@@ -61,3 +61,11 @@ jobs:
             fi
             echo "Passed $path"
           done
+          for path in "/api/auth/me" "/api/patient/reviews" "/api/admin/summary"; do
+            status=$(curl -sS -H "Authorization: Bearer staging-invalid-token" "$BASE$path" -o /tmp/protected.json -w '%{http_code}')
+            echo "GET $path with invalid test token -> HTTP $status"
+            if [ "$status" != "401" ]; then
+              cat /tmp/protected.json || true
+              exit 1
+            fi
+          done
