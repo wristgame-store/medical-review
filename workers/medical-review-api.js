@@ -62,12 +62,13 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/hospitals"&&request.method==="GET"){
    const division=(url.searchParams.get("division")||"").trim();
-   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.division_bn,h.division_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,
-    (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS rating,
-    (SELECT COUNT(*) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS review_count,
-    (SELECT COUNT(DISTINCT dh.doctor_id) FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS doctor_count,
-    (SELECT GROUP_CONCAT(title_en,' • ') FROM (SELECT DISTINCT d.title_en AS title_en FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published' AND d.title_en IS NOT NULL)) AS departments
-    FROM hospitals h WHERE h.status='published' AND (?='' OR h.division_en=? OR h.division_bn=?) ORDER BY h.name_en LIMIT 500`).bind(division,division,division).all();return json({data:results,count:results.length});
+   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.district_en,h.division_bn,h.division_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,h.facility_type,
+    rs.rating AS rating,COALESCE(rs.review_count,0) AS review_count,COALESCE(ds.doctor_count,0) AS doctor_count,dep.departments AS departments
+    FROM hospitals h
+    LEFT JOIN (SELECT hospital_id,ROUND(AVG(rating),1) AS rating,COUNT(*) AS review_count FROM reviews WHERE status='approved' GROUP BY hospital_id) rs ON rs.hospital_id=h.id
+    LEFT JOIN (SELECT dh.hospital_id,COUNT(DISTINCT d.id) AS doctor_count FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE d.status='published' GROUP BY dh.hospital_id) ds ON ds.hospital_id=h.id
+    LEFT JOIN (SELECT hospital_id,GROUP_CONCAT(title_en,' • ') AS departments FROM (SELECT DISTINCT dh.hospital_id AS hospital_id,d.title_en AS title_en FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE d.status='published' AND d.title_en IS NOT NULL) GROUP BY hospital_id) dep ON dep.hospital_id=h.id
+    WHERE h.status='published' AND (?='' OR h.division_en=? OR h.division_bn=?) ORDER BY h.name_en LIMIT 10000`).bind(division,division,division).all();return json({data:results,count:results.length});
   }
   if(url.pathname==="/api/reviews/recent"&&request.method==="GET"){
    const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.created_at,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.status='approved' ORDER BY r.created_at DESC LIMIT 12").all();
