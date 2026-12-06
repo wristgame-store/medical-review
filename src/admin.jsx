@@ -2,8 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {ShieldCheck,LogOut,RefreshCw,CheckCircle2,ClipboardList,Stethoscope,Building2,MessageSquare,Flag} from 'lucide-react';
 
 const API='https://medical-review-api.skytechltd005.workers.dev';
-const doctorFields=['name_bn','name_en','title_bn','title_en','qualifications_bn','qualifications_en','phone','email','consultation_fee','years_experience','registration_no','status'];
-const hospitalFields=['name_bn','name_en','address_bn','address_en','area_bn','area_en','division_en','phone','email','website','image_url','status'];
+const doctorFields=['name_bn','name_en','title_bn','title_en','qualifications_bn','qualifications_en','phone','email','consultation_fee','years_experience','registration_no','source_url','status'];
+const hospitalFields=['name_bn','name_en','address_bn','address_en','area_bn','area_en','division_bn','division_en','phone','email','website','image_url','source_url','status'];
 function AdminEntityCard({item,section,onSave,busy}){const fields=section==='doctors'?doctorFields:hospitalFields;const [values,setValues]=useState(()=>Object.fromEntries(fields.map(k=>[k,item[k]??''])));const [changed,setChanged]=useState(false);return <article className="admin-item"><div className="admin-item-head"><h3>{item.name_en||item.name_bn}</h3><span className="admin-meta">{item.status}</span></div><div className="admin-edit-grid">{fields.map(key=><label key={key}>{key.replaceAll('_',' ')}<input value={values[key]} onChange={e=>{setValues(v=>({...v,[key]:e.target.value}));setChanged(true)}}/></label>)}</div><div className="admin-actions"><button className="good" disabled={busy||!changed} onClick={async()=>{await onSave(item.id,values);setChanged(false)}}>Save changes</button></div></article>}
 function AdminCreateForm({section,token,onCreate,onCancel,busy,lang}){
  const doctor=section==="doctors";
