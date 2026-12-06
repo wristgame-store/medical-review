@@ -11,18 +11,20 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 
 ## Current directory import
 
-- 5 hospital facilities in D1: Green Life Hospital, Apollo JMI, Central Hospital Limited, Labaid Cardiac Hospital, and Labaid Specialized Hospital.
-- 451 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 41 specialties (731 doctor-to-specialty links).
-- Current affiliation counts by facility: Green Life 152; Central Hospital 89; Labaid Cardiac 47; Labaid Specialized 53; Apollo JMI 111. A doctor can be affiliated with more than one facility.
-- The Labaid website lists multiple facilities; Cardiac and Specialized Hospital are represented separately.
-- Some doctors may practice at more than one facility. Affiliations are stored separately from doctor profiles.
-- The four earlier fictional demo doctor records and three demo hospital records are archived/draft and are not shown in the public directory.
-- Public profile images, private personal contact information, and unverified chamber schedules were not copied. Missing credentials remain blank rather than being invented.
-- This is a substantial initial import, not a guarantee that every currently available consultant is included. Apollo JMI's directory indicates 119 total results; 111 unique profiles are currently imported. Central Hospital says it has more than 88 doctors; 89 directory profiles are imported. Additional pages and current availability still need verification before describing the directory as exhaustive.
-- Source links are stored with the doctor/hospital records so visitors can open the original hospital listing. Directory information can change; confirm chamber availability and appointment details directly with the hospital.
+- 25 hospital facilities are currently published in D1 and represented across all 8 divisions: Dhaka 7, Khulna 6, Rajshahi 4, Rangpur 4, and Barishal, Chattogram, Mymensingh, and Sylhet 1 each.
+- 451 doctor profiles are currently published. The doctor directory is an initial import, not an exhaustive or independently verified national register.
+- Every currently published doctor and hospital record has a source URL stored. Visitors should still confirm current chamber schedules, availability, and contact details directly with the source facility.
+- 352 of the 451 published doctor profiles do not have a registration number recorded. Three existing duplicate registration-number groups remain for manual review; they were not deleted or merged without verification.
+- The admin API checks registration-number duplicates when a doctor is added or when an existing registration number is changed. Existing duplicate values can still be edited without changing that value while they are being reviewed.
+- No patient reviews have been submitted yet. New reviews are stored as pending and are not public until moderated.
+- The DGHS Facility Registry is a source for future expansion, but it includes many kinds of health facilities, offices, clinics, and institutions—not only hospitals. Filter by facility type and verify records before publishing them as hospitals.
+- Public profile images, private personal contact information, and unverified chamber schedules are not copied. Missing credentials remain blank rather than being invented.
+
+Official DGHS source: https://hris.mohfw.gov.bd/public/facility-registry/
 
 ## Cloudflare backend
 
+- Public website: https://docrating.skytechltd005.workers.dev (Worker: `docrating`)
 - D1 database: `medical-review-db`
 - Database ID: `b8eb1ed7-d0a5-467c-92de-cce6613fd10b`
 - API Worker: `medical-review-api`
