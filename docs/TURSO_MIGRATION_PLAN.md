@@ -1,6 +1,6 @@
 # DocRating → Turso Free Migration Plan
 
-Status: preparation only. Production traffic remains on Cloudflare D1 until the migration is verified and explicitly switched.
+Status: data import to Turso completed and verified on 2026-12-06/07. Production traffic remains on Cloudflare D1 until the application adapter, staging tests, and an explicitly approved cutover are complete.
 
 ## 1. Current source
 - Cloudflare D1 database: `medical-review-db`
@@ -68,6 +68,6 @@ Turso Free is not unlimited. Verify the current organization-level quotas in the
 ## 7. Current state
 - D1 export job: completed successfully.
 - Local/private durable copy of the exported SQL: not yet confirmed.
-- Turso account/database and credentials: not yet configured.
-- Application adapter: not yet implemented.
+- Turso database and GitHub Actions credentials: configured; 13 application tables and 10,572 rows imported successfully.
+- Application adapter: not yet implemented. The current Worker still uses the D1 binding (`env.DB`) and must not be pointed at Turso until a compatible adapter is implemented and tested.
 - Production cutover: not started.
