@@ -69,6 +69,10 @@ export default {async fetch(request,env){
     (SELECT GROUP_CONCAT(DISTINCT d.title_en,' • ') FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS departments
     FROM hospitals h WHERE h.status='published' AND (?='' OR h.division_en=? OR h.division_bn=?) ORDER BY h.name_en LIMIT 500`).bind(division,division,division).all();return json({data:results,count:results.length});
   }
+  if(url.pathname==="/api/reviews/recent"&&request.method==="GET"){
+   const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.created_at,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.status='approved' ORDER BY r.created_at DESC LIMIT 12").all();
+   return json({data:results,count:results.length});
+  }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
    const stmt=doctorId?env.DB.prepare("SELECT id,doctor_id,rating,title,body,created_at FROM reviews WHERE doctor_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(doctorId):env.DB.prepare("SELECT id,hospital_id,rating,title,body,created_at FROM reviews WHERE hospital_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(hospitalId);
