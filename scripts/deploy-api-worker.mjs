@@ -26,6 +26,14 @@ async function api(path, options = {}) {
 }
 
 const source = await readFile("workers/medical-review-api.js", "utf8");
+const reviewPhotoMigration = await readFile("migrations/0002_review_photos.sql", "utf8");
+
+console.log("Applying DocRating database migrations...");
+await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ sql: reviewPhotoMigration })
+});
 const metadata = {
   main_module: "worker.js",
   compatibility_date: "2026-12-06",
