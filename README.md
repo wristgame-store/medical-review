@@ -12,13 +12,13 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 ## Current directory import
 
 - 5 hospital facilities in D1: Green Life Hospital, Apollo JMI, Central Hospital Limited, Labaid Cardiac Hospital, and Labaid Specialized Hospital.
-- 436 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 41 specialties (706 doctor-to-specialty links).
-- Current affiliation counts by facility: Green Life 152; Central Hospital 89; Labaid Cardiac 47; Labaid Specialized 53; Apollo JMI 96. A doctor can be affiliated with more than one facility.
+- 451 published doctor profiles are currently stored, linked to 5 hospital facilities and categorized across 41 specialties (731 doctor-to-specialty links).
+- Current affiliation counts by facility: Green Life 152; Central Hospital 89; Labaid Cardiac 47; Labaid Specialized 53; Apollo JMI 111. A doctor can be affiliated with more than one facility.
 - The Labaid website lists multiple facilities; Cardiac and Specialized Hospital are represented separately.
 - Some doctors may practice at more than one facility. Affiliations are stored separately from doctor profiles.
 - The four earlier fictional demo doctor records and three demo hospital records are archived/draft and are not shown in the public directory.
 - Public profile images, private personal contact information, and unverified chamber schedules were not copied. Missing credentials remain blank rather than being invented.
-- This is a substantial initial import, not a guarantee that every currently available consultant is included. Apollo JMI's directory indicates 119 total results; 96 unique profiles are currently imported. Central Hospital says it has more than 88 doctors; 89 directory profiles are imported. Additional pages and current availability still need verification before describing the directory as exhaustive.
+- This is a substantial initial import, not a guarantee that every currently available consultant is included. Apollo JMI's directory indicates 119 total results; 111 unique profiles are currently imported. Central Hospital says it has more than 88 doctors; 89 directory profiles are imported. Additional pages and current availability still need verification before describing the directory as exhaustive.
 - Source links are stored with the doctor/hospital records so visitors can open the original hospital listing. Directory information can change; confirm chamber availability and appointment details directly with the hospital.
 
 ## Cloudflare backend
@@ -35,6 +35,7 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 - Apollo JMI directory expansion: `migrations/0006_apollo_jmi_directory_expansion.sql`
 - Labaid directory expansion: `migrations/0009_labaid_directory_expansion.sql`
 - Central Hospital consultant additions: `migrations/0010_central_hospital_additional_consultants.sql`
+- Apollo JMI additional consultant profiles: `migrations/0011_apollo_jmi_additional_consultants.sql`
 - Full specialty remapping after expansion: `migrations/0007_rebuild_doctor_specialty_links.sql`
 - Remaining specialty categories: `migrations/0008_add_remaining_specialties.sql`
 - Worker source: `workers/medical-review-api.js`
