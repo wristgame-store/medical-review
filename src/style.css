@@ -4,3 +4,41 @@
 /* Refinements for sample hospital cards and transparent ranking criteria. */
 .featured-hospital .hospital-img{height:205px}.hospital-departments{padding:0 0 15px;font-size:12px;color:#6f8580}.hospital-departments b{display:block;color:#47665f;font-size:11px;margin-bottom:7px}.hospital-departments>div{display:flex;gap:6px;flex-wrap:wrap}.hospital-departments span{background:#f1f7f4;color:#508076;padding:3px 8px;border-radius:4px}.hospital-ranking-section{padding-top:0}.mini-doc .rank-count{display:inline;font-size:10px;margin-left:3px}.hospital-search-heading{margin-top:35px}.review-status{background:#f2f8f5;border:1px solid #e1eee8;border-radius:6px;padding:11px 13px;margin-top:16px;font-size:12px;color:#6f857e}.review-status b,.review-status span{display:block}.review-status b{color:#315a50;margin-bottom:3px}
 @media(max-width:760px){.featured-hospital .hospital-img{height:230px}}
+
+
+/* Connected admin dashboard */
+.admin-live{min-height:70vh;padding:64px 0 90px;background:#f5f8f7}
+.admin-live .container{max-width:1180px}
+.admin-auth{max-width:520px;margin:35px auto;padding:34px;background:#fff;border:1px solid #e2eae7;border-radius:20px;box-shadow:0 18px 55px rgba(19,54,47,.07)}
+.admin-auth h1{font-size:30px;margin:12px 0}
+.admin-auth p{color:#63736f;line-height:1.7}
+.admin-form{display:grid;gap:14px;margin-top:24px}
+.admin-form label{display:grid;gap:7px;font-size:14px;font-weight:650;color:#24423d}
+.admin-form input{width:100%;padding:13px 14px;border:1px solid #d9e3df;border-radius:10px;background:#fbfdfc;font:inherit;min-width:0}
+.admin-form input:focus{outline:2px solid #9ac9be;border-color:#28796d}
+.admin-error{padding:12px 14px;border-radius:10px;background:#fff1ef;color:#a33e31;font-size:14px}
+.admin-note{padding:12px 14px;border-radius:10px;background:#eef7f4;color:#35645a;font-size:13px;line-height:1.6}
+.admin-link{border:0;background:none;color:#0b7165;font-weight:700;cursor:pointer;padding:8px}
+.admin-live .primary:disabled{opacity:.6;cursor:wait}
+.admin-topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}
+.admin-topbar h1{margin:8px 0;font-size:32px}
+.admin-topbar p{margin:0;color:#687974}
+.admin-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:22px 0}
+.admin-metric{background:#fff;border:1px solid #e4ece8;border-radius:15px;padding:20px;display:grid;gap:8px}
+.admin-metric small{color:#6b7d77}
+.admin-metric strong{font-size:29px;color:#174b43}
+.admin-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.admin-toolbar button{border:1px solid #dbe6e2;background:#fff;padding:10px 15px;border-radius:10px;color:#31534b;cursor:pointer}
+.admin-toolbar button.active{background:#155e53;color:#fff;border-color:#155e53}
+.admin-list{display:grid;gap:13px}
+.admin-item{background:#fff;border:1px solid #e3ebe7;border-radius:15px;padding:20px}
+.admin-item-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+.admin-item h3{font-size:17px;margin:0;color:#183f38}
+.admin-item p{white-space:pre-wrap;line-height:1.7;color:#53645e;margin:10px 0}
+.admin-meta{font-size:12px;color:#81918b}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.admin-actions button{border:1px solid #dbe6e2;background:#fff;border-radius:9px;padding:9px 13px;cursor:pointer;color:#31534b}
+.admin-actions button.good{background:#e9f5ef;color:#176447;border-color:#cce7d8}
+.admin-actions button.bad{background:#fff0ed;color:#a13f31;border-color:#f0d3cd}
+.admin-empty{background:#fff;border:1px dashed #cfddd7;border-radius:14px;padding:35px;text-align:center;color:#71817b}
+@media(max-width:760px){.admin-live{padding:35px 0 60px}.admin-auth{margin:15px;padding:24px}.admin-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-topbar{align-items:flex-start;flex-direction:column}.admin-topbar h1{font-size:26px}}
