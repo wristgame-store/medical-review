@@ -47,10 +47,17 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://medical-review-api-turso-staging.skytechltd005.workers.dev"
-          curl -fsS "$BASE/api/health" -o /tmp/health.json
-          node -e 'const x=require("/tmp/health.json"); if(x.ok!==true || x.database!=="connected" || x.database_provider!=="turso") { console.error(x); process.exit(1); } console.log("Turso health check passed.");'
-          for path in "/api/specialties" "/api/hospitals?district=Dhaka" "/api/doctors?search=" "/api/reviews/recent"; do
-            curl -fsS "$BASE$path" -o /tmp/response.json
-            node -e 'const x=require("/tmp/response.json"); if(!x || typeof x!=="object" || !Array.isArray(x.data)) { console.error(x); process.exit(1); }'
-            echo "Passed GET $path"
+          for path in "/api/health" "/api/specialties" "/api/hospitals?district=Dhaka" "/api/doctors?search=" "/api/reviews/recent"; do
+            status=$(curl -sS "$BASE$path" -o /tmp/response.json -w '%{http_code}')
+            echo "GET $path -> HTTP $status"
+            if [ "$status" != "200" ]; then
+              cat /tmp/response.json || true
+              exit 1
+            fi
+            if [ "$path" = "/api/health" ]; then
+              node -e 'const x=require("/tmp/response.json"); if(x.ok!==true || x.database!=="connected" || x.database_provider!=="turso") { console.error(x); process.exit(1); }'
+            else
+              node -e 'const x=require("/tmp/response.json"); if(!x || typeof x!=="object" || !Array.isArray(x.data)) { console.error(x); process.exit(1); }'
+            fi
+            echo "Passed $path"
           done
