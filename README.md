@@ -30,6 +30,7 @@ Official DGHS source: https://hris.mohfw.gov.bd/public/facility-registry/
 - API Worker: `medical-review-api`
 - API base URL: `https://medical-review-api.skytechltd005.workers.dev`
 - D1 schema: `migrations/0001_initial_schema.sql`
+- Patient dashboard uniqueness safeguards: `migrations/0012_patient_review_constraints.sql`
 - Demo seed history: `migrations/0002_demo_directory_seed.sql` (the demo records are archived/draft)
 - Rate-limit schema: `migrations/0003_api_rate_limits.sql`
 - Official directory import: `migrations/0004_official_hospital_directory_import.sql`
@@ -55,7 +56,9 @@ Official DGHS source: https://hris.mohfw.gov.bd/public/facility-registry/
 - `GET /api/hospitals` — published hospital facilities and doctor counts.
 - `GET /api/specialties` — active specialties.
 - `GET /api/reviews?doctor_id=<id>` or `?hospital_id=<id>` — approved reviews.
-- `POST /api/reviews` — stores a new review as pending moderation.
+- `POST /api/reviews` — stores a new review as pending moderation; requires a patient session.
+- `GET /api/patient/reviews` — returns the signed-in patient's own reviews and moderation status.
+- `DELETE /api/patient/reviews/<id>` — withdraws only the signed-in patient's pending review.
 - `POST /api/reports` — submits a report against an approved review.
 
 The API has basic per-IP limits on public write requests. Reviews are not published until approved.

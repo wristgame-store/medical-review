@@ -119,3 +119,35 @@ button,input,textarea,select{font-size:16px}
 .logo img{width:220px;height:auto;max-height:58px;object-fit:contain;object-position:left center}
 .footer .logo img{width:210px;filter:brightness(0) invert(1)}
 @media(max-width:760px){.logo img{width:174px;max-height:48px}.footer .logo img{width:190px}}
+
+
+/* Patient account dashboard */
+.patient-dashboard{padding-bottom:76px}
+.patient-account-empty{display:grid;gap:14px;justify-items:start;background:#fff;border:1px solid #dce6f3;border-radius:16px;padding:28px;margin:24px 0;color:#596b84}
+.patient-account-empty h2{margin:0;color:#18345d}
+.patient-account-empty p{margin:0;line-height:1.65}
+.patient-account-empty .primary{padding:13px 18px;border:0;border-radius:9px;color:#fff;cursor:pointer}
+.patient-welcome{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#f2f6fd;border:1px solid #dce6f3;border-radius:14px;padding:20px 22px;margin:24px 0}
+.patient-welcome h2{margin:0 0 5px;color:#18345d}
+.patient-welcome p{margin:0;color:#596b84}
+.patient-welcome button,.patient-review-actions button{padding:10px 14px;border:1px solid #cdd9e9;border-radius:9px;background:#fff;color:#25436f;cursor:pointer}
+.patient-review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 16px}
+.patient-review-heading h2{margin:0;color:#18345d}
+.patient-review-heading span{color:#596b84;font-size:14px}
+.patient-review-list{display:grid;gap:14px}
+.patient-review-card{background:#fff;border:1px solid #dce6f3;border-radius:14px;padding:20px 22px;box-shadow:0 8px 24px #102c5b08}
+.patient-review-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.patient-review-card-top>div{display:grid;gap:5px}
+.patient-review-card-top b{color:#18345d;font-size:17px}
+.patient-review-card-top small,.patient-moderation-note{color:#71819a;font-size:12px}
+.patient-status{white-space:nowrap;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:700;background:#f1f4f8;color:#56657b}
+.patient-status.status-approved{background:#e8f5ed;color:#176b45}
+.patient-status.status-rejected{background:#fff0ed;color:#a13f31}
+.patient-status.status-hidden{background:#eef0f4;color:#596579}
+.patient-review-stars{color:#d99a22;margin:13px 0 7px}
+.patient-review-stars small{color:#71819a}
+.patient-review-card h3{margin:5px 0;color:#18345d}
+.patient-review-card>p{color:#4c5e78;line-height:1.7;white-space:pre-wrap}
+.patient-review-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.patient-review-actions button{color:#9a493d;border-color:#efd8d3}
+@media(max-width:600px){.patient-welcome{align-items:flex-start;flex-direction:column}.patient-review-card{padding:17px}.patient-review-card-top{flex-direction:column;align-items:flex-start}}

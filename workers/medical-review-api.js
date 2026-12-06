@@ -1,4 +1,4 @@
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const fail=(message,status=400)=>json({error:message},status);
 const divisions=[{id:"dhaka",name_bn:"ঢাকা",name_en:"Dhaka"},{id:"chattogram",name_bn:"চট্টগ্রাম",name_en:"Chattogram"},{id:"khulna",name_bn:"খুলনা",name_en:"Khulna"},{id:"rajshahi",name_bn:"রাজশাহী",name_en:"Rajshahi"},{id:"barishal",name_bn:"বরিশাল",name_en:"Barishal"},{id:"sylhet",name_bn:"সিলেট",name_en:"Sylhet"},{id:"rangpur",name_bn:"রংপুর",name_en:"Rangpur"},{id:"mymensingh",name_bn:"ময়মনসিংহ",name_en:"Mymensingh"}];
@@ -107,6 +107,18 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/auth/logout"&&request.method==="POST"){
    const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
   }
+  if(url.pathname==="/api/patient/reviews"&&request.method==="GET"){
+   const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
+   const {results}=await env.DB.prepare("SELECT r.id,r.rating,r.title,r.body,r.visit_date,r.status,r.moderation_note,r.created_at,r.updated_at,r.doctor_id,r.hospital_id,COALESCE(d.name_bn,h.name_bn) AS profile_name_bn,COALESCE(d.name_en,h.name_en) AS profile_name_en,CASE WHEN r.doctor_id IS NOT NULL THEN 'doctor' ELSE 'hospital' END AS profile_type FROM reviews r LEFT JOIN doctors d ON d.id=r.doctor_id LEFT JOIN hospitals h ON h.id=r.hospital_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+   return json({user:{id:user.id,name:user.name,email:user.email},data:results,count:results.length});
+  }
+  const patientReviewId=url.pathname.startsWith("/api/patient/reviews/")?url.pathname.slice("/api/patient/reviews/".length):"";
+  if(patientReviewId&&request.method==="DELETE"){
+   const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);
+   const result=await env.DB.prepare("DELETE FROM reviews WHERE id=? AND user_id=? AND status='pending'").bind(patientReviewId,user.id).run();
+   if(!result.meta?.changes)return fail("Only your pending reviews can be withdrawn",404);
+   return json({ok:true,id:patientReviewMatch[1],message:"Pending review withdrawn"});
+  }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
    const stmt=doctorId?env.DB.prepare("SELECT id,doctor_id,rating,title,body,created_at FROM reviews WHERE doctor_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(doctorId):env.DB.prepare("SELECT id,hospital_id,rating,title,body,created_at FROM reviews WHERE hospital_id=? AND status='approved' ORDER BY created_at DESC LIMIT 50").bind(hospitalId);
@@ -123,7 +135,7 @@ export default {async fetch(request,env){
    const duplicate=doctorId?await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND doctor_id=? LIMIT 1").bind(user.id,doctorId).first():await env.DB.prepare("SELECT id FROM reviews WHERE user_id=? AND hospital_id=? LIMIT 1").bind(user.id,hospitalId).first();
    if(duplicate)return fail("You have already submitted a review for this profile",409);
    if(!await writeLimit(request,env))return fail("Too many submissions. Please try again later.",429);
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO reviews (id,user_id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,?,'pending')").bind(id,user.id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
+   const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO reviews (id,user_id,doctor_id,hospital_id,rating,title,body,visit_date,status) VALUES (?,?,?,?,?,?,?,?,'pending')").bind(id,user.id,doctorId||null,hospitalId||null,rating,title,reviewText,visitDate).run();}catch(error){if(String(error).toLowerCase().includes("unique"))return fail("You have already submitted a review for this profile",409);throw error;}return json({message:"Review received and awaiting moderation",id,status:"pending"},201);
   }
 
   if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
@@ -148,6 +160,20 @@ export default {async fetch(request,env){
   }
   if(url.pathname.startsWith("/api/admin/")){
    const admin=await adminSession(request,env);if(!admin)return fail("Admin login required",401);
+   if(url.pathname==="/api/admin/patients"&&request.method==="GET"){
+    const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%";
+    const {results}=await env.DB.prepare("SELECT u.id,u.name,u.email,u.phone,u.status,u.email_verified_at,u.created_at,u.updated_at,(SELECT COUNT(*) FROM reviews r WHERE r.user_id=u.id) AS review_count,(SELECT COUNT(*) FROM reviews r WHERE r.user_id=u.id AND r.status='pending') AS pending_reviews FROM users u WHERE u.role='user' AND (u.name LIKE ? OR u.email LIKE ?) ORDER BY u.created_at DESC LIMIT 300").bind(like,like).all();
+    return json({data:results});
+   }
+   const patientAdminId=url.pathname.startsWith("/api/admin/patients/")?url.pathname.slice("/api/admin/patients/".length):"";
+   if(patientAdminId&&request.method==="PATCH"){
+    const body=await request.json(),status=body.status;
+    if(!["active","suspended"].includes(status))return fail("Patient status must be active or suspended");
+    const result=await env.DB.prepare("UPDATE users SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND role='user'").bind(status,patientAdminId).run();
+    if(!result.meta?.changes)return fail("Patient account not found",404);
+    if(status==="suspended")await env.DB.prepare("DELETE FROM user_sessions WHERE user_id=?").bind(patientAdminId).run();
+    return json({ok:true,id:patientAdminId,status});
+   }
    if(url.pathname==="/api/admin/summary"&&request.method==="GET"){
     const rows=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM doctors WHERE status='published') AS doctors,(SELECT COUNT(*) FROM hospitals WHERE status='published') AS hospitals,(SELECT COUNT(*) FROM reviews) AS reviews,(SELECT COUNT(*) FROM reviews WHERE status='pending') AS pending_reviews,(SELECT COUNT(*) FROM review_reports WHERE status='pending') AS pending_reports").first();return json({data:rows,user:admin});
    }
