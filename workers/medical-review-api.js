@@ -48,6 +48,7 @@ async function rateLimit(request,env,prefix,maxRequests){
  return (row?.request_count||0)<=maxRequests;
 }
 async function writeLimit(request,env){return rateLimit(request,env,"write",5);}
+async function authLimit(request,env){return rateLimit(request,env,"patient-auth",10);}
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -88,8 +89,8 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/auth/register"&&request.method==="POST"){
    const body=await request.json(),name=typeof body.name==="string"?body.name.trim().slice(0,100):"",email=typeof body.email==="string"?body.email.trim().toLowerCase().slice(0,160):"",password=typeof body.password==="string"?body.password:"";
-   if(name.length<2||!/^\\S+@\\S+\.\\S+$/.test(email)||password.length<10||password.length>128)return fail("Enter your name, a valid email, and a password of 10–128 characters");
-   if(!await writeLimit(request,env))return fail("Too many attempts. Please try again later.",429);
+   if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||password.length>128)return fail("Enter your name, a valid email, and a password of 10–128 characters");
+   if(!await authLimit(request,env))return fail("Too many account attempts. Please try again later.",429);
    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
    const id=crypto.randomUUID(),hash=await passwordHash(password);
    await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status) VALUES (?,?,?,?,'user','active')").bind(id,name,email,hash).run();
@@ -97,7 +98,7 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/auth/login"&&request.method==="POST"){
    const body=await request.json(),email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
-   if(!await writeLimit(request,env))return fail("Too many attempts. Please try again later.",429);
+   if(!await authLimit(request,env))return fail("Too many account attempts. Please try again later.",429);
    const user=await env.DB.prepare("SELECT id,name,email,password_hash,role FROM users WHERE email=? AND status='active' AND role='user'").bind(email).first();
    if(!user||!await passwordMatches(password,user.password_hash))return fail("Email or password is incorrect",401);
    const session=await createPatientSession(user.id,env);return json({user:{id:user.id,name:user.name,email:user.email,role:"user"},...session});
@@ -147,7 +148,8 @@ export default {async fetch(request,env){
    if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||password.length<12||password.length>128)return fail("Enter a name, valid email, and password of 12–128 characters");
    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
    const id=crypto.randomUUID(),hash=await passwordHash(password);
-   await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status,email_verified_at) VALUES (?,?,?,?,'admin','active',CURRENT_TIMESTAMP)").bind(id,name,email,hash).run();
+   const created=await env.DB.prepare("INSERT INTO users (id,name,email,password_hash,role,status,email_verified_at) SELECT ?,?,?,?,'admin','active',CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM users WHERE role='admin')").bind(id,name,email,hash).run();
+   if(!created.meta?.changes)return fail("Admin account has already been initialized",409);
    const session=await createAdminSession(id,env);return json({message:"Admin account initialized",user:{id,name,email,role:"admin"},...session},201);
   }
   if(url.pathname==="/api/admin/login"&&request.method==="POST"){
@@ -282,5 +284,5 @@ export default {async fetch(request,env){
    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO review_reports (id,review_id,reason,details) VALUES (?,?,?,?)").bind(id,reviewId,reason,typeof body.details==="string"?body.details.trim().slice(0,1000):null).run();return json({message:"Report received",id,status:"pending"},201);
   }
   return fail("Not found",404);
- }catch(error){console.error(JSON.stringify({event:"api_error",path:url.pathname,message:String(error)}));return fail("Internal server error",500);}
+ }catch(error){if(error instanceof SyntaxError)return fail("Invalid JSON request body",400);console.error(JSON.stringify({event:"api_error",path:url.pathname,message:String(error)}));return fail("Internal server error",500);}
 }};
