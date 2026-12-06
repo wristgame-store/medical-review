@@ -28,7 +28,7 @@ async function createAdminSession(userId,env){
 }
 
 async function patientSession(request,env){
- const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(!token)return null;
+ const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return null;
  const tokenHash=await digest(token);
  return await env.DB.prepare("SELECT u.id,u.name,u.email,u.role FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active' AND u.role='user'").bind(tokenHash).first();
 }
@@ -87,7 +87,7 @@ export default {async fetch(request,env){
   }
   if(url.pathname==="/api/auth/register"&&request.method==="POST"){
    const body=await request.json(),name=typeof body.name==="string"?body.name.trim().slice(0,100):"",email=typeof body.email==="string"?body.email.trim().toLowerCase().slice(0,160):"",password=typeof body.password==="string"?body.password:"";
-   if(name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<10||password.length>128)return fail("Enter your name, a valid email, and a password of 10–128 characters");
+   if(name.length<2||!/^\\S+@\\S+\.\\S+$/.test(email)||password.length<10||password.length>128)return fail("Enter your name, a valid email, and a password of 10–128 characters");
    if(!await writeLimit(request,env))return fail("Too many attempts. Please try again later.",429);
    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(existing)return fail("An account with this email already exists",409);
    const id=crypto.randomUUID(),hash=await passwordHash(password);
@@ -105,7 +105,7 @@ export default {async fetch(request,env){
    const user=await patientSession(request,env);if(!user)return fail("Patient login required",401);return json({user});
   }
   if(url.pathname==="/api/auth/logout"&&request.method==="POST"){
-   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
+   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(token)await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash=?").bind(await digest(token)).run();return json({ok:true});
   }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
