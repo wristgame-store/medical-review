@@ -66,7 +66,7 @@ export default {async fetch(request,env){
     (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS rating,
     (SELECT COUNT(*) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS review_count,
     (SELECT COUNT(DISTINCT dh.doctor_id) FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS doctor_count,
-    (SELECT GROUP_CONCAT(DISTINCT d.title_en,' • ') FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS departments
+    (SELECT GROUP_CONCAT(title_en,' • ') FROM (SELECT DISTINCT d.title_en AS title_en FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published' AND d.title_en IS NOT NULL)) AS departments
     FROM hospitals h WHERE h.status='published' AND (?='' OR h.division_en=? OR h.division_bn=?) ORDER BY h.name_en LIMIT 500`).bind(division,division,division).all();return json({data:results,count:results.length});
   }
   if(url.pathname==="/api/reviews/recent"&&request.method==="GET"){
