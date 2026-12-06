@@ -1,6 +1,7 @@
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const fail=(message,status=400)=>json({error:message},status);
+const divisions=[{id:"dhaka",name_bn:"ঢাকা",name_en:"Dhaka"},{id:"chattogram",name_bn:"চট্টগ্রাম",name_en:"Chattogram"},{id:"khulna",name_bn:"খুলনা",name_en:"Khulna"},{id:"rajshahi",name_bn:"রাজশাহী",name_en:"Rajshahi"},{id:"barishal",name_bn:"বরিশাল",name_en:"Barishal"},{id:"sylhet",name_bn:"সিলেট",name_en:"Sylhet"},{id:"rangpur",name_bn:"রংপুর",name_en:"Rangpur"},{id:"mymensingh",name_bn:"ময়মনসিংহ",name_en:"Mymensingh"}];
 
 const enc=new TextEncoder();
 const toB64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
@@ -41,6 +42,7 @@ export default {async fetch(request,env){
  if(!url.pathname.startsWith("/api/"))return fail("Not found",404);
  try{
   if(url.pathname==="/api/health"&&request.method==="GET"){const row=await env.DB.prepare("SELECT 1 AS ok").first();return json({ok:row?.ok===1,service:"medical-review-api",database:"connected"});}
+  if(url.pathname==="/api/divisions"&&request.method==="GET")return json({data:divisions});
   if(url.pathname==="/api/specialties"&&request.method==="GET"){const {results}=await env.DB.prepare("SELECT id,name_bn,name_en FROM specialties WHERE is_active=1 ORDER BY name_en").all();return json({data:results});}
   if(url.pathname==="/api/doctors"&&request.method==="GET"){
    const search=(url.searchParams.get("search")||"").trim().slice(0,100),like="%"+search+"%",hospitalId=(url.searchParams.get("hospital_id")||"").trim();
@@ -59,12 +61,13 @@ export default {async fetch(request,env){
    const {results}=await env.DB.prepare(sql).bind(search,like,like,like,like,like,hospitalId,hospitalId).all();return json({data:results,count:results.length});
   }
   if(url.pathname==="/api/hospitals"&&request.method==="GET"){
-   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,
+   const division=(url.searchParams.get("division")||"").trim();
+   const {results}=await env.DB.prepare(`SELECT h.id,h.name_bn,h.name_en,h.address_bn,h.address_en,h.area_bn,h.area_en,h.division_bn,h.division_en,h.phone,h.website,h.image_url,h.is_featured,h.source_url,h.source_checked_at,
     (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS rating,
     (SELECT COUNT(*) FROM reviews r WHERE r.hospital_id=h.id AND r.status='approved') AS review_count,
     (SELECT COUNT(DISTINCT dh.doctor_id) FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS doctor_count,
     (SELECT GROUP_CONCAT(DISTINCT d.title_en,' • ') FROM doctor_hospitals dh JOIN doctors d ON d.id=dh.doctor_id WHERE dh.hospital_id=h.id AND d.status='published') AS departments
-    FROM hospitals h WHERE h.status='published' ORDER BY h.name_en LIMIT 100`).all();return json({data:results,count:results.length});
+    FROM hospitals h WHERE h.status='published' AND (?='' OR h.division_en=? OR h.division_bn=?) ORDER BY h.name_en LIMIT 500`).bind(division,division,division).all();return json({data:results,count:results.length});
   }
   if(url.pathname==="/api/reviews"&&request.method==="GET"){
    const doctorId=url.searchParams.get("doctor_id"),hospitalId=url.searchParams.get("hospital_id");if((!doctorId&&!hospitalId)||(doctorId&&hospitalId))return fail("Choose exactly one doctor_id or hospital_id");
