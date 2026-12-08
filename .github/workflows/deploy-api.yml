@@ -9,6 +9,12 @@ on:
       - "scripts/deploy-api-worker.mjs"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
+    inputs:
+      apply_db_migrations:
+        description: 'Apply SQL migrations to D1 before deploying the API'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   deploy:
