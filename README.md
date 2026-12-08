@@ -13,7 +13,8 @@ A Bangladesh-focused doctor and hospital directory with patient reviews. Directo
 
 - 8,528 hospital and health-facility directory records are currently published in D1 across all 8 divisions: Dhaka 2,737; Chattogram 1,431; Rajshahi 1,226; Khulna 1,140; Rangpur 686; Barishal 511; Mymensingh 422; and Sylhet 375. The DGHS-derived directory includes multiple facility types, not only hospitals.
 - The Dhaka City area filter returns 1,004 published hospital/health-facility records: 1,002 distinct English names, with two repeated names representing separate branches at different addresses. Of these, 1,001 records retain a source URL (918 DGHS Facility Registry profiles and 83 other public provider/directory sources); 3 local-listing entries have no direct source URL, 61 have no address, and 215 have no phone number recorded. Missing details are intentionally left blank.
-- Dhaka City Batch 3 (north and northeast Dhaka) contains 147 published facilities mapped across 18 of its 20 target areas; no facility could be independently verified in Airport or Diabari during this pass. The batch added 46 records, including hospitals, clinics, diagnostic centres, and medical check-up centres; facility type is retained rather than labelling every entry as a hospital.
+- Dhaka City Batch 3 (north and northeast Dhaka) contains 150 published facilities mapped across 18 of its 20 target areas; no facility could be independently verified in Airport or Diabari during this pass. The batch added 46 records, including hospitals, clinics, diagnostic centres, and medical check-up centres; facility type is retained rather than labelling every entry as a hospital.
+- Dhaka City Batch 4 (east and central Dhaka) contains 115 published facilities mapped across all 20 target areas. Of these, 109 have DGHS Facility Registry source links and 6 have other public-source links; 10 have no address and 26 have no phone recorded. Existing records were re-mapped using facility addresses where reliable, and uncertain details remain blank.
 - The complete 1,004-row Dhaka City list is served by the Hospitals API. The CSV export source at `/dhaka-hospital-clinic-directory.csv` has also been refreshed; its static asset deployment has completed. The CSV includes English/Bangla names, area, facility type, address, phone (blank if not listed), and source URL. It includes mixed facility types and should not be described as 1,004 general hospitals.
 - 451 doctor profiles are currently published. The doctor directory is an initial import, not an exhaustive or independently verified national register.
 - 136 additional doctor profiles remain in draft and are not publicly exposed pending further verification; 4 of these drafts have no source URL. Hospital records include 2 draft and 2 archived records, which are not publicly exposed.
@@ -46,6 +47,9 @@ Official DGHS source: https://hris.mohfw.gov.bd/public/facility-registry/
 - Dhaka City neighborhood directory — Batch 1: `migrations/0018_batch1_neighborhood_directory.sql`
 - Dhaka City neighborhood directory — Batch 2: `migrations/0019_batch2_neighborhood_directory.sql`
 - Dhaka City neighborhood directory — Batch 3: `migrations/0020_batch3_neighborhood_directory.sql`
+- Dhaka City neighborhood directory — Batch 4: `migrations/0021_batch4_neighborhood_directory.sql`
+- Dhaka City neighborhood directory — Batch 4 supplemental corrections: `migrations/0022_batch4_supplement.sql`
+- Dhaka City area-name normalization: `migrations/0023_batch4_area_normalization.sql`
 - Full specialty remapping after expansion: `migrations/0007_rebuild_doctor_specialty_links.sql`
 - Remaining specialty categories: `migrations/0008_add_remaining_specialties.sql`
 - Worker source: `workers/medical-review-api.js`
