@@ -4,7 +4,7 @@ import path from "node:path";
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || "58acf9a8aef0ad1171941b8974e73bbe";
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-const workerName = "docrating";
+const workerName = process.env.DOC_RATING_WORKER_NAME || "docrating";
 const root = path.resolve("dist");
 if (!accountId || !apiToken) throw new Error("Cloudflare account credentials are missing from GitHub Actions secrets.");
 
