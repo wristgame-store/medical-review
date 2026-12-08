@@ -8,6 +8,8 @@ const email = `staging-patient-${suffix}@example.invalid`;
 const password = `StagingOnly-${suffix}-Pass!`;
 let patientId = null;
 let checks = 0;
+const facilityName = `DocRating Staging Facility ${suffix}`;
+const doctorName = `DocRating Staging Doctor ${suffix}`;
 
 async function request(path, { method = "GET", token, body } = {}) {
   const response = await fetch(base + path, {
@@ -43,6 +45,28 @@ try {
   const reviews = await request("/api/patient/reviews", { token: login.data.token });
   check(reviews.status === 200 && Array.isArray(reviews.data.data), "Patient reviews endpoint accepts valid session");
 
+  const submitted = await request("/api/reviews", {
+    method: "POST",
+    token: registered.data.token,
+    body: {
+      custom_target: true,
+      facility_name: facilityName,
+      doctor_name: doctorName,
+      rating: 5,
+      title: "Staging review workflow test",
+      body: "This is a temporary staging-only review used to verify pending review creation and safe withdrawal.",
+      division_en: "Dhaka",
+      district_en: "Dhaka",
+    },
+  });
+  check(submitted.status === 201 && submitted.data.status === "pending" && !!submitted.data.id, "Patient can submit a review for a temporary unverified profile");
+
+  const withReview = await request("/api/patient/reviews", { token: registered.data.token });
+  check(withReview.status === 200 && withReview.data.data.some(x => x.id === submitted.data.id && x.status === "pending"), "New review appears in patient's own pending reviews");
+
+  const withdrawn = await request(`/api/patient/reviews/${submitted.data.id}`, { method: "DELETE", token: registered.data.token });
+  check(withdrawn.status === 200 && withdrawn.data.ok === true, "Patient can withdraw their own pending review");
+
   const logout = await request("/api/auth/logout", { method: "POST", token: login.data.token });
   check(logout.status === 200 && logout.data.ok === true, "Patient logout succeeds");
 
@@ -64,9 +88,19 @@ try {
   console.log(`AUTH_SMOKE_RESULT checks_passed=${checks}`);
 } finally {
   if (patientId) {
+    const hospitals = await db.execute({ sql: "SELECT id FROM hospitals WHERE name_en = ?", args: [facilityName] });
+    const doctors = await db.execute({ sql: "SELECT id FROM doctors WHERE name_en = ?", args: [doctorName] });
+    await db.execute({ sql: "DELETE FROM reviews WHERE user_id = ?", args: [patientId] });
+    for (const row of doctors.rows) {
+      await db.execute({ sql: "DELETE FROM doctor_hospitals WHERE doctor_id = ?", args: [row.id] });
+      await db.execute({ sql: "DELETE FROM doctors WHERE id = ?", args: [row.id] });
+    }
+    for (const row of hospitals.rows) {
+      await db.execute({ sql: "DELETE FROM hospitals WHERE id = ?", args: [row.id] });
+    }
     await db.execute({ sql: "DELETE FROM user_sessions WHERE user_id = ?", args: [patientId] });
     await db.execute({ sql: "DELETE FROM users WHERE id = ? AND email = ?", args: [patientId, email] });
-    console.log("CLEANUP staging-only patient account and sessions removed");
+    console.log("CLEANUP staging-only patient, sessions, pending reviews and temporary profiles removed");
   }
   await db.close();
 }
