@@ -26,4 +26,5 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APPLY_DB_MIGRATIONS: ${{ github.event.inputs.apply_db_migrations || 'false' }}
         run: node scripts/deploy-api-worker.mjs
