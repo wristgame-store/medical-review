@@ -1,0 +1,22 @@
+-- Final address-based normalization of first and second Dhaka batches and remaining broad area labels.
+UPDATE hospitals SET area_en='Dhanmondi',area_bn='ধানমন্ডি',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20201','dghs-20253','dghs-20261','dghs-20183','dghs-20255','dghs-20269','dghs-20264','dghs-20268');
+UPDATE hospitals SET area_en='Hazaribagh',area_bn='হাজারীবাগ',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-23098','dghs-20223','dghs-20190');
+UPDATE hospitals SET area_en='Mohammadpur',area_bn='মোহাম্মদপুর',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20200','dghs-23070','dghs-20172','dghs-23016','dghs-20174','dghs-20225','dghs-20178');
+UPDATE hospitals SET area_en='Adabor',area_bn='আদাবর',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20159','dghs-20215');
+UPDATE hospitals SET area_en='Shekhertek',area_bn='শেখেরটেক',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20187');
+UPDATE hospitals SET area_en='Shyamoli',area_bn='শ্যামলী',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-23024','dghs-50','dghs-30243');
+UPDATE hospitals SET area_en='Kallyanpur',area_bn='কল্যাণপুর',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-28489','dghs-34156','dghs-30334');
+UPDATE hospitals SET area_en='Mirpur 1',area_bn='মিরপুর ১',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-38133','dghs-27786','dghs-31956','dghs-23232','dghs-37695','dghs-38136','dghs-19832','dghs-20169','dghs-20258','dghs-20236');
+UPDATE hospitals SET area_en='Mirpur 2',area_bn='মিরপুর ২',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20177','dghs-25248','dghs-37831','dghs-22211','dghs-20235','dghs-25557','dghs-24476');
+UPDATE hospitals SET area_en='Mirpur 6',area_bn='মিরপুর ৬',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20252','dghs-20251','dghs-27415','dghs-38116','dghs-25288');
+UPDATE hospitals SET area_en='Mirpur 10',area_bn='মিরপুর ১০',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-36717','dghs-25366','dghs-26172','dghs-20260','dghs-20164');
+UPDATE hospitals SET area_en='Shewrapara',area_bn='শেওড়াপাড়া',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20156','dghs-20229');
+UPDATE hospitals SET area_en='Pallabi',area_bn='পল্লবী',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20194');
+UPDATE hospitals SET area_en='Agargaon',area_bn='আগারগাঁও',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-37503');
+UPDATE hospitals SET area_en='Cantonment',area_bn='ক্যান্টনমেন্ট',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-34989','dghs-34994','dghs-34992');
+UPDATE hospitals SET area_en='Kafrul',area_bn='কাফরুল',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20211');
+UPDATE hospitals SET area_en='Bhasan Tek',area_bn='ভাষানটেক',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-20212');
+UPDATE hospitals SET area_en='Turag',area_bn='তুরাগ',source_checked_at='2026-12-08' WHERE status='published' AND id IN ('dghs-36210');
+UPDATE hospitals SET area_en='Mohakhali',area_bn='মহাখালী',source_checked_at='2026-12-08' WHERE status='published' AND area_en='Mohakhali, Dhaka';
+UPDATE hospitals SET area_en='Kotwali',area_bn='কোতোয়ালি',source_checked_at='2026-12-08' WHERE status='published' AND area_en='Mitford, Dhaka';
+UPDATE hospitals SET area_en='Mirpur 2',area_bn='মিরপুর ২',address_en='6/2 Borabagh, Mirpur-2, Dhaka-1216',phone='02-48037560',source_checked_at='2026-12-08' WHERE id='dghs-24476' AND status='published';
