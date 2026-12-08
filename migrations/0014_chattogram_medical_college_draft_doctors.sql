@@ -1,6 +1,27 @@
 -- First regional doctor-directory expansion: Chattogram Medical College Medicine faculty.
 -- Source: official CMC department page. Records stay in draft until DocRating admin review.
--- No BMDC registration numbers, chamber hours, or personal contact details are inferred.
+-- CMC institutional contact details are taken from its official faculty profile page.
+-- No BMDC registration numbers or outpatient schedules are inferred.
+INSERT INTO hospitals (
+  id, name_bn, name_en, address_en, phone, division_en, area_en,
+  source_url, source_checked_at, status
+)
+VALUES (
+  'chittagong-medical-college-hospital',
+  'চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল',
+  'Chittagong Medical College Hospital',
+  '57, K B Fazlul Quader Road, Chattogram 4203, Bangladesh',
+  '+88 02333350180',
+  'Chattogram', 'Chattogram',
+  'https://cmc.gov.bd/Departments/Profile/105',
+  '2026-12-08', 'published'
+)
+ON CONFLICT(id) DO UPDATE SET
+  name_bn=excluded.name_bn, name_en=excluded.name_en,
+  address_en=excluded.address_en, phone=excluded.phone,
+  division_en=excluded.division_en, area_en=excluded.area_en,
+  source_url=excluded.source_url, source_checked_at=excluded.source_checked_at;
+
 WITH candidates(id, name_bn, name_en, qualifications_en) AS (
   VALUES
     ('cmc-medicine-jashim-uddin', 'ডা. মোহাম্মদ জসিম উদ্দিন', 'Dr. Mohammed Jashim Uddin', 'FCPS'),
@@ -31,7 +52,7 @@ WHERE NOT EXISTS (
 INSERT OR IGNORE INTO doctor_hospitals (
   doctor_id, hospital_id, is_primary, source_url, chamber_details_en
 )
-SELECT d.id, 'dghs-751', 1,
+SELECT d.id, 'chittagong-medical-college-hospital', 1,
   'https://www.cmc.gov.bd/Departments/Details/11',
   'Listed as faculty in the official Medicine department directory; outpatient schedule not confirmed.'
 FROM doctors d
@@ -42,7 +63,7 @@ WHERE d.id IN (
   'cmc-medicine-habib-hassan','cmc-medicine-abu-naser-siddique',
   'cmc-medicine-abdur-rouf','cmc-medicine-mohammad-yunus'
 )
-AND EXISTS (SELECT 1 FROM hospitals h WHERE h.id='dghs-751');
+AND EXISTS (SELECT 1 FROM hospitals h WHERE h.id='chittagong-medical-college-hospital');
 
 INSERT OR IGNORE INTO doctor_specialties (doctor_id, specialty_id)
 SELECT d.id, 'medicine'
