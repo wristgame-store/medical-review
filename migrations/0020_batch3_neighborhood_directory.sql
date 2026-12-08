@@ -1,19 +1,17 @@
 -- DocRating Dhaka Batch 3 neighborhood normalization and facility additions.
 UPDATE hospitals SET area_en='Aftabnagar' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%aftabnagar%' OR lower(coalesce(address_en,'')) LIKE '%aftab nagar%' OR lower(coalesce(address_en,'')) LIKE '%abtaf nagar%');
 UPDATE hospitals SET area_en='Merul Badda' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%merul badda%' OR lower(coalesce(address_en,'')) LIKE '%merulbadda%');
-UPDATE hospitals SET area_en='Airport' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%airport%');
-UPDATE hospitals SET area_en='Gulshan 1' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%gulshan-1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan 1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan south avenue%');
 UPDATE hospitals SET area_en='Gulshan 2' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%gulshan-2%' OR lower(coalesce(address_en,'')) LIKE '%gulshan 2%' OR lower(coalesce(address_en,'')) LIKE '%gulshan2%' OR lower(coalesce(address_en,'')) LIKE '%gulshan avenue%');
+UPDATE hospitals SET area_en='Gulshan 1' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%gulshan-1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan 1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan1%' OR lower(coalesce(address_en,'')) LIKE '%gulshan south avenue%');
 UPDATE hospitals SET area_en='Banani' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%banani%');
 UPDATE hospitals SET area_en='Khilkhet' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%khilkhet%');
 UPDATE hospitals SET area_en='Nikunja' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%nikunja%');
-UPDATE hospitals SET area_en='Kuril' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%kuril%' OR lower(coalesce(address_en,'')) LIKE '%kuratoli%' OR lower(coalesce(address_en,'')) LIKE '%kuratali%');
 UPDATE hospitals SET area_en='Dakshinkhan' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%dakshinkhan%' OR lower(coalesce(address_en,'')) LIKE '%dakshin khan%');
 UPDATE hospitals SET area_en='Uttar Khan' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%uttarkhan%' OR lower(coalesce(address_en,'')) LIKE '%uttar khan%');
 UPDATE hospitals SET area_en='Ashkona' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%ashkona%');
 UPDATE hospitals SET area_en='Diabari' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%diabari%');
 UPDATE hospitals SET area_en='Bhatara' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%beraid%' OR lower(coalesce(address_en,'')) LIKE '%vatara%' OR lower(coalesce(address_en,'')) LIKE '%vattara%' OR lower(coalesce(address_en,'')) LIKE '%bhatara%' OR lower(coalesce(address_en,'')) LIKE '%solmaid%' OR lower(coalesce(address_en,'')) LIKE '%madani avenue%');
-UPDATE hospitals SET area_en='Bashundhara R/A' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%bashundhara%' OR lower(coalesce(address_en,'')) LIKE '%basundhara%');
+UPDATE hospitals SET area_en='Bashundhara R/A' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%bashundhara%' OR lower(coalesce(address_en,'')) LIKE '%basundhara%' OR lower(coalesce(address_en,'')) LIKE '%bashundahra%');
 UPDATE hospitals SET area_en='Baridhara' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%baridhara%' OR lower(coalesce(address_en,'')) LIKE '%kalachandpur%');
 UPDATE hospitals SET area_en='Mohakhali' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%mohakhali%' OR lower(coalesce(address_en,'')) LIKE '%karail bosti%' OR lower(coalesce(address_en,'')) LIKE '%korail bosti%');
 UPDATE hospitals SET area_en='Niketan' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%niketan%' OR lower(coalesce(address_en,'')) LIKE '%nekaton%');
@@ -21,10 +19,18 @@ UPDATE hospitals SET area_en='North Badda' WHERE district_en='Dhaka' AND status=
 UPDATE hospitals SET area_en='Middle Badda' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%middle badda%' OR lower(coalesce(address_en,'')) LIKE '%moddha badda%' OR lower(coalesce(address_en,'')) LIKE '%adarsha nagar%' OR lower(coalesce(address_en,'')) LIKE '%adarshanagar%' OR lower(coalesce(address_en,'')) LIKE '%boudha mondir%' OR lower(coalesce(address_en,'')) LIKE '%boudha mondhir%');
 UPDATE hospitals SET area_en='South Badda' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%south badda%' OR lower(coalesce(address_en,'')) LIKE '%satarkul%' OR lower(coalesce(address_en,'')) LIKE '%saterkul%' OR lower(coalesce(address_en,'')) LIKE '%nayanagar%' OR lower(coalesce(address_en,'')) LIKE '%west padordia%');
 UPDATE hospitals SET area_en='Nadda' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%nadda%' OR lower(coalesce(address_en,'')) LIKE '%joar sahara%' OR lower(coalesce(address_en,'')) LIKE '%joar shahara%');
+UPDATE hospitals SET area_en='Kuril' WHERE district_en='Dhaka' AND status='published' AND (lower(coalesce(address_en,'')) LIKE '%kuril%' OR lower(coalesce(address_en,'')) LIKE '%kuratoli%' OR lower(coalesce(address_en,'')) LIKE '%kuratali%');
 UPDATE hospitals SET phone='01911385051; 01611385051',source_checked_at='2026-12-08' WHERE id='dghs-21237' AND status='published';
 UPDATE hospitals SET status='draft' WHERE id='dghs-25706' AND status='published';
 UPDATE hospitals SET area_en='Mohakhali' WHERE id='dghs-20034';
 UPDATE hospitals SET area_en='Baridhara' WHERE id='dghs-38352';
+UPDATE hospitals SET area_en='Keraniganj',area_bn='কেরানীগঞ্জ' WHERE id='dghs-25334';
+UPDATE hospitals SET area_en='Savar',area_bn='সাভার' WHERE id='dghs-33027';
+UPDATE hospitals SET area_en='Cantonment',area_bn='ক্যান্টনমেন্ট' WHERE id='dghs-16774';
+UPDATE hospitals SET area_en='Tejgaon',area_bn='তেজগাঁও' WHERE id IN ('dghs-21733','dghs-28522');
+UPDATE hospitals SET area_en='Bashundhara R/A',area_bn='বসুন্ধরা আবাসিক এলাকা' WHERE id='dghs-26979';
+UPDATE hospitals SET area_en='Kuril',area_bn='কুড়িল' WHERE id IN ('batch3-saimon-kuril','batch3-allied-kuril','batch3-transworld-kuril');
+UPDATE hospitals SET area_en='Gulshan 1',area_bn='গুলশান ১' WHERE id='batch3-fairways-gulshan1';
 UPDATE hospitals SET area_bn=CASE area_en
 WHEN 'Uttar Khan' THEN 'উত্তরখান' WHEN 'Dakshinkhan' THEN 'দক্ষিণখান' WHEN 'Khilkhet' THEN 'খিলক্ষেত'
 WHEN 'Nikunja' THEN 'নিকুঞ্জ' WHEN 'Airport' THEN 'বিমানবন্দর' WHEN 'Ashkona' THEN 'আশকোনা' WHEN 'Diabari' THEN 'দিয়াবাড়ী'
@@ -33,6 +39,7 @@ WHEN 'Baridhara' THEN 'বারিধারা' WHEN 'Niketan' THEN 'নিক�
 WHEN 'Bashundhara R/A' THEN 'বসুন্ধরা আবাসিক এলাকা' WHEN 'Bhatara' THEN 'ভাটারা' WHEN 'Nadda' THEN 'নদ্দা'
 WHEN 'Kuril' THEN 'কুড়িল' WHEN 'North Badda' THEN 'উত্তর বাড্ডা' WHEN 'Middle Badda' THEN 'মধ্য বাড্ডা'
 WHEN 'South Badda' THEN 'দক্ষিণ বাড্ডা' WHEN 'Merul Badda' THEN 'মেরুল বাড্ডা' WHEN 'Aftabnagar' THEN 'আফতাবনগর'
+WHEN 'Cantonment' THEN 'ক্যান্টনমেন্ট' WHEN 'Tejgaon' THEN 'তেজগাঁও' WHEN 'Savar' THEN 'সাভার' WHEN 'Keraniganj' THEN 'কেরানীগঞ্জ'
 ELSE area_bn END WHERE district_en='Dhaka' AND status='published';
 
 INSERT OR IGNORE INTO hospitals (id,name_bn,name_en,address_en,area_bn,area_en,phone,email,website,facility_type,division_en,district_en,source_url,source_checked_at,status) VALUES ('batch3-albaha-middle-badda','আল-বাহা মেডিকেল সেন্টার','Al-Baha Medical Center','KHA-198/22, Middle Badda, Badda, U-Loop, Gulshan, Dhaka-1212','মধ্য বাড্ডা','Middle Badda','02-226603102',NULL,NULL,'Medical Centre','Dhaka','Dhaka','https://wafid.com/en/medical-center/search/','2026-12-08','published');
