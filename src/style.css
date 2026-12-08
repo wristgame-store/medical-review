@@ -155,3 +155,130 @@ button,input,textarea,select{font-size:16px}
 /* Nationwide review wizard and optional patient photo */
 .add-missing-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:28px;padding:24px;border:1px solid #dce8f4;border-radius:12px;background:#f5f8fd}.add-missing-panel h3{margin:0 0 6px;font-size:19px;color:#18384a}.add-missing-panel p{margin:0;color:#71818c;font-size:13px;line-height:1.7;max-width:620px}.add-missing-panel .primary{flex-shrink:0}.review-custom-panel{display:grid;gap:13px;padding:18px;margin:18px 0;border:1px solid #dce8f4;border-radius:10px;background:#f7f9fd}.review-custom-panel h3{margin:0;font-size:18px;color:#173d68}.review-custom-panel>p{margin:-7px 0 2px;color:#71818c;font-size:12px}.review-custom-panel label{display:grid;gap:6px;font-size:13px;font-weight:600;color:#334d60}.review-custom-panel input,.review-custom-panel select{width:100%;padding:11px 12px;border:1px solid #d9e2eb;border-radius:7px;background:#fff;font:inherit;color:#18384a}.review-location-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.review-photo{width:100%;max-height:280px;object-fit:contain;border-radius:8px;background:#f1f5f8;margin:12px 0}.review-wizard .wizard-step select{min-width:0}.review-wizard .result-heading{display:flex;justify-content:space-between;align-items:center;gap:14px}.review-wizard .result-heading .outline{white-space:nowrap}
 @media(max-width:650px){.add-missing-panel{align-items:stretch;flex-direction:column}.add-missing-panel .primary{width:100%}.review-location-grid{grid-template-columns:1fr}.review-wizard .result-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Premium doctor-review homepage */
+.review-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(116deg,#092e35 0%,#0c4948 52%,#153e45 100%);color:#fff;padding:74px 0 68px;min-height:560px}
+.review-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.16;background-image:radial-gradient(#d8bd83 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(90deg,#000,transparent 85%)}
+.review-hero-glow{position:absolute;z-index:-1;border-radius:50%;filter:blur(2px);pointer-events:none}
+.review-hero-glow-one{width:470px;height:470px;right:-120px;top:-240px;background:#d7b36a1c}
+.review-hero-glow-two{width:360px;height:360px;left:28%;bottom:-300px;background:#7dc8b51a}
+.review-hero-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,.92fr);align-items:center;gap:58px;position:relative}
+.review-hero-copy{max-width:570px}
+.review-kicker{display:inline-flex;align-items:center;gap:9px;color:#d8c18e;font-size:11px;font-weight:700;letter-spacing:.12em}
+.review-kicker>span,.eyebrow>span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c8a967;box-shadow:0 0 0 4px #c8a96722}
+.review-hero-copy h1{font-size:clamp(42px,5vw,64px);line-height:1.13;letter-spacing:-.045em;margin:22px 0 18px;font-weight:700}
+.review-hero-copy h1 em{font-style:normal;color:#d9bd83}
+.review-hero-copy>p{max-width:510px;color:#d2e2df;font-size:16px;line-height:1.9;margin:0}
+.review-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.review-hero-actions button,.review-cta-inner>button{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;padding:13px 18px;font:600 13px 'Hind Siliguri',sans-serif;cursor:pointer;transition:transform .2s,background .2s}
+.review-hero-actions button:hover,.review-cta-inner>button:hover{transform:translateY(-2px)}
+.review-hero-primary{background:#d5b878;color:#173c3b}
+.review-hero-secondary{border:1px solid #ffffff48;color:#fff;background:#ffffff0b}
+.review-hero-proof{display:flex;align-items:center;gap:9px;color:#b7d1ca;font-size:11px;margin-top:26px}
+.review-hero-proof svg{color:#d7bd86}
+.hero-doctor-stage{min-width:0}
+.hero-doctor-card{background:#fff;color:#1a3738;border:1px solid #ffffff85;border-radius:17px;padding:20px;box-shadow:0 28px 80px #031e255c;animation:heroCardIn .45s ease both}
+@keyframes heroCardIn{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hero-doctor-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.hero-doctor-label{display:inline-flex;align-items:center;gap:7px;background:#f7f2e7;color:#8b6b2c;border-radius:30px;padding:7px 11px;font-size:9px;font-weight:800;letter-spacing:.08em}
+.hero-doctor-counter{font:600 11px 'DM Sans',sans-serif;color:#91a19d}
+.hero-doctor-main{display:grid;grid-template-columns:156px minmax(0,1fr);gap:20px;align-items:center}
+.hero-doctor-photo{height:177px;border-radius:11px;overflow:hidden;background:linear-gradient(145deg,#e9f0eb,#d4e3dc);display:grid;place-items:center}
+.hero-doctor-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.hero-doctor-photo.photo-missing{background:linear-gradient(145deg,#e8eee9,#cbded5)}
+.hero-doctor-initial{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:#d5e5dc;color:#27655a;font-size:38px;font-weight:700}
+.hero-doctor-details{min-width:0}
+.hero-doctor-specialty{display:block;color:#a17e3c;font-size:12px;font-weight:700;margin-bottom:7px}
+.hero-doctor-details h2{font-size:23px;line-height:1.35;color:#173c3b;margin:0 0 9px}
+.hero-doctor-hospital{display:flex;align-items:flex-start;gap:7px;color:#788b85;font-size:11px;line-height:1.5;margin:0 0 10px}
+.hero-doctor-hospital svg{flex-shrink:0;color:#a18a5c}
+.hero-doctor-rating{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hero-stars{font:15px 'DM Sans',sans-serif;letter-spacing:1px;color:#c69a45}
+.hero-doctor-rating strong{font:700 15px 'DM Sans',sans-serif;color:#183f3b}
+.hero-doctor-rating small{font-size:10px;color:#91a09b}
+.hero-profile-link{display:inline-flex;align-items:center;gap:5px;color:#1b7167;font-size:11px;font-weight:700;margin-top:13px;padding:0}
+.hero-review-quote{position:relative;margin-top:18px;padding:15px 17px;background:#f7f8f4;border:1px solid #edf0e8;border-radius:10px}
+.hero-review-quote-head{display:flex;align-items:center;gap:7px;color:#98763b;font-size:9px;font-weight:800;letter-spacing:.09em}
+.hero-review-quote p{font-size:12px;line-height:1.7;color:#526a63;margin:8px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero-review-quote small{font-size:10px;color:#9aa7a1}
+.hero-slide-controls{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:16px}
+.hero-slide-dots{display:flex;align-items:center;gap:6px}
+.hero-slide-dots button{width:7px;height:7px;border-radius:20px;background:#d8e0d9;padding:0;transition:width .2s,background .2s}
+.hero-slide-dots button.active{width:24px;background:#b18c4d}
+.hero-next{display:inline-flex;align-items:center;gap:7px;color:#28675d;font-size:11px;font-weight:700;padding:5px}
+.hero-doctor-empty{min-height:360px;display:grid;align-content:center;justify-items:start;gap:12px;padding:36px;background:#ffffff12;border:1px solid #ffffff28;border-radius:17px;color:#fff}
+.hero-doctor-empty>svg{color:#d9bd83}
+.hero-doctor-empty h2{font-size:24px;margin:0}
+.hero-doctor-empty p{color:#c5d8d2;line-height:1.7;font-size:13px;margin:0}
+.hero-doctor-empty button{display:inline-flex;align-items:center;gap:8px;color:#173c3b;background:#d5b878;border-radius:7px;padding:11px 15px;font-weight:700;margin-top:6px}
+.review-search-band{background:#f7f8f4;padding:36px 0 40px;border-bottom:1px solid #e8ede7}
+.review-search-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:17px}
+.review-search-heading h2{font-size:24px;color:#173c3b;margin:9px 0 0}
+.review-search-heading>button{display:inline-flex;align-items:center;gap:8px;color:#1b6a61;font-size:12px;font-weight:700;padding:9px 0}
+.review-search-band .search-box{margin:0;width:100%;max-width:none;background:#fff;border:1px solid #e4e9e1;border-radius:10px;box-shadow:0 8px 24px #173c3b08}
+.review-search-band .search-head{margin-bottom:10px}
+.review-search-band .search-head h3{color:#25433d}
+.review-ranking-section{background:#fff}
+.review-ranking-section .doctor-card,.highest-rated-section .mini-doc{border-radius:12px}
+.review-ranking-section .doctor-photo{height:220px}
+.highest-rated-section{background:#f7f8f4}
+.review-cta{background:#0b4947;color:#fff;padding:48px 0}
+.review-cta-inner{display:flex;align-items:center;justify-content:space-between;gap:30px}
+.review-cta-inner>div{max-width:700px}
+.review-cta-inner h2{font-size:clamp(25px,3vw,36px);line-height:1.35;margin:13px 0 8px}
+.review-cta-inner p{color:#c2d8d1;font-size:13px;line-height:1.8;margin:0}
+.review-cta-inner>button{flex-shrink:0;background:#d5b878;color:#173c3b}
+@media(max-width:1000px){.review-hero-inner{grid-template-columns:minmax(0,1fr) minmax(390px,.95fr);gap:30px}.hero-doctor-main{grid-template-columns:130px minmax(0,1fr);gap:15px}.hero-doctor-photo{height:160px}.review-hero-copy h1{font-size:48px}}
+@media(max-width:760px){.review-hero{padding:48px 0 42px}.review-hero-inner{grid-template-columns:1fr;gap:30px}.review-hero-copy{max-width:100%}.review-hero-copy h1{font-size:clamp(39px,10vw,52px);margin:17px 0 12px}.review-hero-copy>p{font-size:14px}.review-hero-actions{margin-top:20px}.hero-doctor-card{padding:15px}.hero-doctor-main{grid-template-columns:112px minmax(0,1fr);gap:13px}.hero-doctor-photo{height:145px}.hero-doctor-details h2{font-size:19px}.hero-doctor-label{font-size:8px}.review-search-band{padding:28px 0}.review-search-heading{align-items:flex-start;flex-direction:column;gap:7px}.review-search-heading h2{font-size:21px}.review-search-band .search-fields{display:grid;grid-template-columns:1fr;gap:8px}.review-search-band .field,.review-search-band .location-field{border:1px solid #e1e9e1;border-radius:7px;padding:11px}.review-search-band .search-button{width:100%;min-height:46px}.review-cta-inner{align-items:flex-start;flex-direction:column}.review-cta-inner>button{width:100%}}
+@media(max-width:420px){.hero-doctor-main{grid-template-columns:92px minmax(0,1fr);gap:10px}.hero-doctor-photo{height:130px}.hero-doctor-details h2{font-size:17px}.hero-doctor-rating{gap:4px}.hero-stars{font-size:12px}.hero-doctor-rating small{font-size:9px}.hero-doctor-card{padding:12px}.hero-review-quote{padding:12px}}
+
+
+/* DocRating reference-matched blue clinical landing page */
+:root{--dr-blue:#0755bd;--dr-deep:#063b86;--dr-cyan:#24d4ed;--dr-ink:#09285b;--dr-pale:#eaf5ff}
+body{background:#eaf4ff;color:var(--dr-ink)}
+.header{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid #c9e0fa;box-shadow:0 4px 18px #063b8610}
+.nav{min-height:72px}.logo img{max-width:205px}.nav-links button{color:#09285b;font-weight:700}.nav-links button:hover{color:#0871df}.nav-cta,.primary,.review-hero-primary{background:linear-gradient(120deg,#0875e8,#0646ad);color:#fff;border:0;box-shadow:0 8px 20px #0755bd35}
+.topline{display:none}
+.review-hero{padding:40px 0 46px;min-height:500px;background:linear-gradient(112deg,#034b9c 0%,#0879c9 56%,#b7e5ff 100%);color:#fff}
+.review-hero:before{opacity:.22;background-image:linear-gradient(90deg,transparent 49%,#ffffff18 50%,transparent 51%),radial-gradient(#fff 1px,transparent 1px);background-size:80px 80px,22px 22px}
+.review-hero-glow-one{background:#8eeaff55}.review-hero-glow-two{background:#fff3}
+.review-hero-inner{grid-template-columns:minmax(0,1fr) minmax(480px,1.05fr);gap:34px}
+.review-kicker{color:#d8faff;background:#ffffff18;border:1px solid #ffffff40;border-radius:30px;padding:8px 13px;letter-spacing:0}
+.review-hero-copy h1{font-size:clamp(40px,4.5vw,62px);line-height:1.08;color:#fff;margin:22px 0 14px}
+.review-hero-copy h1 em{color:#35e2f5}.review-hero-copy>p{color:#e4f5ff;font-size:17px;line-height:1.65}
+.review-hero-actions{display:none}.review-hero-proof{color:#e2f4ff}
+.hero-doctor-stage{position:relative;min-height:390px;display:grid;place-items:center;padding:0 35px}
+.hero-doctor-card{position:relative;z-index:2;width:min(100%,440px);padding:16px;border:2px solid #d7f5ff;border-radius:20px;box-shadow:0 22px 60px #002c6c66;animation:heroCardIn .4s ease both}
+.hero-doctor-top{margin-bottom:12px}.hero-doctor-label{background:#e4fff0;color:#087b49;letter-spacing:0}
+.hero-doctor-main{grid-template-columns:145px minmax(0,1fr);gap:16px}
+.hero-doctor-photo{height:172px;background:linear-gradient(140deg,#d9efff,#b5d8f5)}
+.hero-doctor-details h2{font-size:21px;color:#08285d}.hero-doctor-specialty{color:#0872c8}
+.hero-doctor-hospital{color:#4d6686}.hero-doctor-rating strong{color:#09285b}.hero-stars{color:#f3ae13}
+.hero-profile-link{background:#0755bd;color:#fff;border-radius:30px;padding:8px 12px}
+.hero-review-quote{margin-top:12px;padding:12px 14px;background:#f1f8ff;border-color:#dcecff}
+.hero-review-quote-head{color:#0755bd}.hero-review-quote p{color:#29476c}
+.hero-slide-controls{margin-top:10px}.hero-slide-dots button.active{background:#0876df}.hero-next{color:#0755bd}
+.hero-side-card{position:absolute;z-index:1;top:50%;transform:translateY(-50%);width:180px;min-height:230px;padding:10px;background:#ffffffdc;border:1px solid #fff;border-radius:16px;box-shadow:0 15px 35px #003d8050;display:flex;flex-direction:column;gap:9px;text-align:left;color:#09285b;cursor:pointer}
+.hero-side-card img{width:100%;height:135px;object-fit:cover;border-radius:10px;background:#e6f3ff}.hero-side-card span{display:grid;gap:3px}.hero-side-card b{font-size:12px}.hero-side-card small{font-size:10px;color:#55708e}
+.hero-side-prev{left:-8px}.hero-side-next{right:-8px}
+.review-search-band{background:#e8f4ff;padding:26px 0 30px;border-bottom:1px solid #d2e7fb}
+.review-search-heading h2{color:#09285b}.review-search-band .search-box{border:2px solid #c7e4ff;border-radius:18px;box-shadow:0 12px 28px #0755bd14;padding:18px}
+.review-search-band .search-fields{grid-template-columns:minmax(0,1fr) 180px 145px;align-items:center}
+.review-search-band .field{background:#fff;border:0;border-right:1px solid #dce8f5;padding:8px 12px}.review-search-band .field b{display:none}
+.review-search-band .search-button{border-radius:28px;min-height:48px}
+.section{padding:44px 0}.section-heading h2{color:#09285b}.eyebrow{color:#0871c9}
+.review-ranking-section{background:#f5faff}.doctor-card,.review-card,.mini-doc{border:1px solid #d7e9fb;box-shadow:0 8px 22px #064b9510;border-radius:16px}
+.doctor-photo{background:#e2f2ff}.doctor-info h3{color:#09285b}
+.specialty-section,.highest-rated-section{background:#eaf4ff}.spec-card{border:1px solid #d1e6fb;background:#fff;border-radius:14px}
+.soft-section{background:#f4faff}
+.patient-review-carousel{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:12px;align-items:center}
+.patient-review-arrow{width:42px;height:42px;border-radius:50%;background:#fff;color:#0755bd;border:1px solid #c9e2fa;box-shadow:0 5px 16px #064b951b;font-size:30px;line-height:1;cursor:pointer}
+.patient-review-carousel .review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.patient-review-dots{display:flex;justify-content:center;gap:9px;margin-top:17px}
+.patient-review-dots button{width:9px;height:9px;border-radius:50%;background:#b8d7f2;padding:0}.patient-review-dots button.active{background:#0755bd;transform:scale(1.25)}
+.review-cta{background:linear-gradient(110deg,#06439a,#0879d1);border-radius:24px;margin:24px auto;max-width:calc(100% - 48px);box-shadow:0 12px 30px #0755bd2b}
+.review-cta-inner h2{color:#fff}.review-cta-inner p{color:#e1f3ff}.review-cta-inner>button{background:#ffc629;color:#07377d;border-radius:30px}
+.footer{background:#052d67;color:#e6f3ff}.footer p,.footer button,.footer-bottom{color:#d3e7ff}
+@media(max-width:1000px){.review-hero-inner{grid-template-columns:1fr 1fr;gap:15px}.hero-side-card{width:130px}.hero-side-card img{height:100px}.hero-side-prev{left:-22px}.hero-side-next{right:-22px}.hero-doctor-main{grid-template-columns:112px minmax(0,1fr)}.hero-doctor-photo{height:145px}}
+@media(max-width:760px){.review-hero{padding:36px 0}.review-hero-inner{grid-template-columns:1fr}.review-hero-copy h1{font-size:clamp(36px,9vw,48px)}.review-hero-copy>p{font-size:14px}.hero-doctor-stage{padding:0 10px;min-height:350px}.hero-side-card{width:94px;min-height:120px;padding:6px;opacity:.78}.hero-side-card img{height:65px}.hero-side-card b{font-size:9px}.hero-side-card small{display:none}.hero-side-prev{left:-12px}.hero-side-next{right:-12px}.hero-doctor-card{width:calc(100% - 70px);padding:12px}.hero-doctor-main{grid-template-columns:92px minmax(0,1fr);gap:10px}.hero-doctor-photo{height:124px}.hero-doctor-details h2{font-size:16px}.hero-review-quote p{font-size:11px}.review-search-band .search-fields{grid-template-columns:1fr;gap:8px}.review-search-band .field{border:1px solid #dce8f5;border-radius:9px}.patient-review-carousel{grid-template-columns:32px minmax(0,1fr) 32px;gap:6px}.patient-review-arrow{width:32px;height:32px;font-size:24px}.patient-review-carousel .review-grid{grid-template-columns:1fr}.patient-review-carousel .review-card:nth-child(n+2){display:none}.review-cta{max-width:calc(100% - 24px);margin:12px auto}.nav-links{background:#fff}}
