@@ -27,7 +27,7 @@ Total prepared: 93 new draft doctor candidates and 2 additional hospital affilia
 ## Validation and safety
 
 - All 5 migration files were fetched back from this branch after commit.
-- All 289 INSERT statements across these files passed read-only `EXPLAIN` validation against the current D1 schema.
+- All 259 INSERT statements across these files passed read-only `EXPLAIN` validation against the current D1 schema.
 - The live D1 row counts were rechecked after validation and remained unchanged: 8,472 hospitals/facilities; 587 doctors (451 published, 136 draft).
 - No production rows were inserted, updated, deleted, or published by this work.
 - One repeated facility name, Royal Multispeciality Hospital, appears at two different Mohammadpur addresses in the DGHS registry. Both records were retained because the addresses differ; they were not merged on name alone.
