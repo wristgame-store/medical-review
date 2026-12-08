@@ -110,3 +110,9 @@ ON CONFLICT(id) DO NOTHING;
 INSERT INTO hospitals (id,name_bn,name_en,address_en,area_bn,area_en,phone,email,facility_type,division_en,district_en,source_url,source_checked_at,status)
 VALUES ('batch1-surjer-hashi-kathalbagan','সূর্যের হাসি ক্লিনিক, কাঠালবাগান','Surjer Hashi Clinic, Kathalbagan','233/4, Free School Street, Kathalbagan, Dhaka-1205','কাঁঠালবাগান','Kathalbagan','02-9658965; 01913-842090',NULL,'Clinic','Dhaka','Dhaka','https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-ntp-dghs/2024/12/f692606f06fc40958086f6076d25c287.pdf#page=55','2026-12-08','published')
 ON CONFLICT(id) DO NOTHING;
+
+
+-- Separate Sonargaon Road location of Padma General Hospital; kept distinct from its CR Datta Road location.
+INSERT INTO hospitals (id,name_bn,name_en,address_en,area_bn,area_en,phone,email,facility_type,division_en,district_en,source_url,source_checked_at,status)
+VALUES ('batch1-padma-general-kathalbagan','পদ্মা জেনারেল হাসপাতাল লিঃ','Padma General Hospital Ltd.','290, Sonargaon Road, Kathalbagan Dhal, Banglamotor, Dhaka-1205','কাঁঠালবাগান','Kathalbagan','01837-930332; 01771-314319',NULL,'Private Hospital / Clinic','Dhaka','Dhaka','https://www.drasmaaurora.com/chamber','2026-12-08','published')
+ON CONFLICT(id) DO NOTHING;
