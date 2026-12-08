@@ -33,6 +33,7 @@ const batchThreeDirectoryMigration = await readFile("migrations/0020_batch3_neig
 const batchFourDirectoryMigration = await readFile("migrations/0021_batch4_neighborhood_directory.sql", "utf8");
 const batchFourSupplementMigration = await readFile("migrations/0022_batch4_supplement.sql", "utf8");
 const batchFourAreaNormalizationMigration = await readFile("migrations/0023_batch4_area_normalization.sql", "utf8");
+const batchFourAdditionalFacilitiesMigration = await readFile("migrations/0024_batch4_additional_facilities.sql", "utf8");
 const chattogramDoctorMigration = await readFile("migrations/0014_chattogram_medical_college_draft_doctors.sql", "utf8");
 const mymensinghDoctorMigration = await readFile("migrations/0015_mymensingh_medical_college_draft_doctors.sql", "utf8");
 const rajshahiDoctorMigration = await readFile("migrations/0016_rajshahi_medical_college_medicine_draft_doctors.sql", "utf8");
@@ -73,6 +74,11 @@ await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ sql: batchFourAreaNormalizationMigration })
+});
+await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ sql: batchFourAdditionalFacilitiesMigration })
 });
 await api("/accounts/" + accountId + "/d1/database/" + databaseId + "/query", {
   method: "POST",
