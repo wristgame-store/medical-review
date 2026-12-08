@@ -104,3 +104,9 @@ ON CONFLICT(id) DO NOTHING;
 INSERT INTO hospitals (id,name_bn,name_en,address_en,area_bn,area_en,phone,email,facility_type,division_en,district_en,source_url,source_checked_at,status)
 VALUES ('batch1-uk-physiotherapy-rehab','ইউকে ফিজিওথেরাপি অ্যান্ড রিহ্যাবিলিটেশন সেন্টার','UK Physiotherapy & Rehabilitation Centre','House 28, Road 9, Shekhertek, PC Culture Housing, Mohammadpur, Dhaka-1207','শেখেরটেক','Shekhertek','01712-522215; 01770-951002',NULL,'Clinic','Dhaka','Dhaka','https://www.samastabyabasa.com/uk-physiotherapy-rehabilitation-centre-01712-522215','2026-12-08','published')
 ON CONFLICT(id) DO NOTHING;
+
+
+-- Kathalbagan clinic confirmed by a DGHS-published 2024 service-facility list.
+INSERT INTO hospitals (id,name_bn,name_en,address_en,area_bn,area_en,phone,email,facility_type,division_en,district_en,source_url,source_checked_at,status)
+VALUES ('batch1-surjer-hashi-kathalbagan','সূর্যের হাসি ক্লিনিক, কাঠালবাগান','Surjer Hashi Clinic, Kathalbagan','233/4, Free School Street, Kathalbagan, Dhaka-1205','কাঁঠালবাগান','Kathalbagan','02-9658965; 01913-842090',NULL,'Clinic','Dhaka','Dhaka','https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-ntp-dghs/2024/12/f692606f06fc40958086f6076d25c287.pdf#page=55','2026-12-08','published')
+ON CONFLICT(id) DO NOTHING;
