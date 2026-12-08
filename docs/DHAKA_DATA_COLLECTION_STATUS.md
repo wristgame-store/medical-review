@@ -21,13 +21,15 @@ The following SQL data migrations are prepared but **not applied** to production
 - `0020_dhaka_evercare_doctor_drafts.sql`: 19 draft candidates from the official Evercare Hospital Dhaka directory.
 - `0021_dhaka_evercare_additional_doctor_drafts.sql`: 20 additional draft candidates from the same official Evercare directory.
 - `0022_dhaka_birdem_doctor_drafts.sql`: 29 draft candidates from BIRDEM's official doctor directory; also adds BIRDEM affiliations for two existing profiles rather than duplicating them.
+- `0023_dhaka_ibnsina_doctor_drafts.sql`: 18 draft candidates linked only to Ibn Sina Specialized Hospital, Dhanmondi or Ibn Sina Medical College Hospital, Kallyanpur. Diagnostic-centre-only affiliations are held back until their facility records are verified.
+- `0024_dhaka_united_hospital_doctor_drafts.sql`: 4 draft candidates from United Hospital's official consultant profiles.
 
-Total prepared: 93 new draft doctor candidates and 2 additional hospital affiliations. The draft status is intentional: source pages do not provide every credential or chamber detail, and no unsupported information is invented. Missing phone numbers, emails, qualifications, and chamber schedules are left blank.
+Total prepared: 115 new draft doctor candidates and 2 additional hospital affiliations. The draft status is intentional: source pages do not provide every credential or chamber detail, and no unsupported information is invented. Missing phone numbers, emails, qualifications, and chamber schedules are left blank.
 
 ## Validation and safety
 
-- All 5 migration files were fetched back from this branch after commit.
-- All 259 INSERT statements across these files passed read-only `EXPLAIN` validation against the current D1 schema.
+- All 7 migration files were fetched back from this branch after commit.
+- All 325 INSERT statements across these files passed read-only `EXPLAIN` validation against the current D1 schema.
 - The live D1 row counts were rechecked after validation and remained unchanged: 8,472 hospitals/facilities; 587 doctors (451 published, 136 draft).
 - No production rows were inserted, updated, deleted, or published by this work.
 - One repeated facility name, Royal Multispeciality Hospital, appears at two different Mohammadpur addresses in the DGHS registry. Both records were retained because the addresses differ; they were not merged on name alone.
