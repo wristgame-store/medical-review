@@ -1,3 +1,4 @@
+import { createTursoD1Compat } from "./turso-d1-compat.js";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Admin-Setup-Key","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const fail=(message,status=400)=>json({error:message},status);
@@ -51,11 +52,14 @@ async function rateLimit(request,env,prefix,maxRequests){
 async function writeLimit(request,env){return rateLimit(request,env,"write",5);}
 async function authLimit(request,env){return rateLimit(request,env,"patient-auth",10);}
 export default {async fetch(request,env){
+ if(!env.DB){
+  try{env={...env,DB:createTursoD1Compat(env)};}catch(error){console.error(JSON.stringify({event:"turso_init_error",message:String(error)}));return fail("Database connection is not configured",503);}
+ }
  const url=new URL(request.url);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(!url.pathname.startsWith("/api/"))return fail("Not found",404);
  try{
-  if(url.pathname==="/api/health"&&request.method==="GET"){const row=await env.DB.prepare("SELECT 1 AS ok").first();return json({ok:row?.ok===1,service:"medical-review-api",database:"connected"});}
+  if(url.pathname==="/api/health"&&request.method==="GET"){const row=await env.DB.prepare("SELECT 1 AS ok").first();return json({ok:row?.ok===1,service:"medical-review-api",database:"connected",database_provider:env.TURSO_DATABASE_URL?"turso":"cloudflare-d1"});}
   if(url.pathname==="/api/divisions"&&request.method==="GET")return json({data:divisions});
   if(url.pathname==="/api/districts"&&request.method==="GET"){const division=(url.searchParams.get("division")||"").trim();return json({data:districts.filter(d=>!division||d.division_en.toLowerCase()===division.toLowerCase())});}
   if(url.pathname==="/api/specialties"&&request.method==="GET"){const {results}=await env.DB.prepare("SELECT id,name_bn,name_en FROM specialties WHERE is_active=1 ORDER BY name_en").all();return json({data:results});}
